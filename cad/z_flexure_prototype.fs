@@ -2,10 +2,11 @@ FeatureScript 3132;
 import(path : "onshape/std/common.fs", version : "3132.0");
 
 // Compact Plate Imager - Z flexure PROTOTYPE (simpler, fewer parts, more compact), +-10 mm travel.
-// One printed PETG monolith: frame + 8 integral blades + 2 floating trusses + carrier with column clamp + nut arm.
+// One printed PETG monolith: frame + 8 integral blades + 2 floating trusses + carrier (mount key + nut arm).
 // Planar symmetric folded compound parallelogram (profile in XZ, extruded 16 mm in Y), sitting behind the column.
 // Print it lying on its back face (y = 46) : every blade is a vertical 0.8 mm wall, no supports.
-// Second printed part: an L motor bracket. Bought: NEMA 11 external lead-screw stepper (motor face down) + nut.
+// Separate printed parts: swappable lens mount (split clamp, 3 x M3 from the carrier back) and an L motor bracket.
+// Bought: NEMA 11 external lead-screw stepper (motor face down) + nut.
 // All dimensions in mm. Column axis = Z at x = y = 0, nominal (Z = 0) position.
 
 const T_BOUNDS = { (millimeter) : [0.4, 0.8, 2.0] } as LengthBoundSpec;
@@ -32,6 +33,11 @@ function Xh(y is number, z is number, lo is number, hi is number, d is number) r
     return { "ax" : "x", "y" : y, "z" : z, "lo" : lo, "hi" : hi, "d" : d };
 }
 
+function Yh(x is number, z is number, lo is number, hi is number, d is number) returns map
+{
+    return { "ax" : "y", "x" : x, "z" : z, "lo" : lo, "hi" : hi, "d" : d };
+}
+
 function makeTools(context is Context, id is Id, specs is array) returns array
 {
     var out = [];
@@ -44,6 +50,11 @@ function makeTools(context is Context, id is Id, specs is array) returns array
         {
             a = vector(s.x, s.y, s.lo);
             b = vector(s.x, s.y, s.hi);
+        }
+        else if (s.ax == "y")
+        {
+            a = vector(s.x, s.lo, s.z);
+            b = vector(s.x, s.hi, s.z);
         }
         else
         {
@@ -140,23 +151,21 @@ export const zFlexurePrototype = defineFeature(function(context is Context, id i
                 k += 1;
             }
         }
-        // carrier: block in the slab, nose with the column clamp in front, wing + arm for the lead-screw nut
+        // carrier: block in the slab, mounting key for the lens mount, wing + arm for the lead-screw nut
+        // Lens-mount interface (keep it for any future mount): key 16 wide x 3 proud of the slab, front face y = 27,
+        // z 23.5..71; 3 x M3 from the back of the carrier at x = 0, z = 30 / 48 / 64 into inserts in the mount.
         s = append(s, mkBox(context, id + "cBlk", vector(-8, Y0, 23.5), vector(8, Y1, 76)));
-        s = append(s, mkBox(context, id + "cCon", vector(-8, 28.5, 23.5), vector(8, Y0 + 0.5, 71)));
-        s = append(s, mkBox(context, id + "cNose", vector(-22, -28, 21), vector(22, 29, 71)));
+        s = append(s, mkBox(context, id + "cKey", vector(-8, 27, 23.5), vector(8, Y0 + 0.5, 71)));
         s = append(s, mkBox(context, id + "cWing", vector(7.5, Y0, 44), vector(55, Y1, 52)));
         s = append(s, mkBox(context, id + "cArm", vector(24, -10, 44), vector(50, Y0 + 0.5, 52)));
 
+        const mountZ = [30, 48, 64];
         var mh = [];
-        // column bore: C-mount body below z 39.5, tube lens above
-        mh = append(mh, Zh(0, 0, 20, 39.5, 36.2));
-        mh = append(mh, Zh(0, 0, 39.4, 73, 30.2));
-        // clamp screws across the slit (M3 x 30 from -x, insert on +x)
-        for (var z in [30, 62])
+        // lens-mount screws from the back of the carrier (counterbored)
+        for (var z in mountZ)
         {
-            mh = append(mh, Xh(-23, z, -23, 14, dC));
-            mh = append(mh, Xh(-23, z, -23, -22 + cb, dCB));
-            mh = append(mh, Xh(-23, z, 14, 23, dIns));
+            mh = append(mh, Yh(0, z, 26, Y1 + 1, dC));
+            mh = append(mh, Yh(0, z, Y1 - cb, Y1 + 1, dCB));
         }
         // lead-screw nut: bore + 2 x M3 inserts for the flange (match your nut)
         mh = append(mh, Zh(MX, MY, 43, 53, 10.5));
@@ -173,8 +182,28 @@ export const zFlexurePrototype = defineFeature(function(context is Context, id i
             mh = append(mh, Zh(55.5, y, -1, 7, dC));
             mh = append(mh, Zh(55.5, y, -1, cb, dCB));
         }
+        part(context, id + "mono", s, mh, [], "Z flexure monolith (PETG)", cFlex);
+
+        // ================= LENS MOUNT (swappable) =================
+        // split clamp for the C-mount body (Ø36) and tube lens (Ø30); print standing on its bottom face
+        var lh = [];
+        lh = append(lh, Zh(0, 0, 20, 39.5, 36.2));
+        lh = append(lh, Zh(0, 0, 39.4, 72, 30.2));
+        for (var z in [30, 62])
+        {
+            // clamp screws across the slit (M3 x 35 from -x, insert on +x)
+            lh = append(lh, Xh(-23, z, -23, 14, dC));
+            lh = append(lh, Xh(-23, z, -23, -22 + cb, dCB));
+            lh = append(lh, Xh(-23, z, 14, 23, dIns));
+        }
+        for (var z in mountZ)
+        {
+            lh = append(lh, Yh(0, z, 19.5, 28, dIns));
+        }
         const slit = mkBox(context, id + "slit", vector(-0.75, -29, 20), vector(0.75, -17.5, 72));
-        part(context, id + "mono", s, mh, [slit], "Z flexure monolith (PETG)", cFlex);
+        const groove = mkBox(context, id + "groove", vector(-8.15, 27, 20), vector(8.15, 29, 72));
+        part(context, id + "lmount", [mkBox(context, id + "lmountB", vector(-22, -28, 21), vector(22, 28.5, 71))],
+            lh, [slit, groove], "Lens mount (PETG)", color(0.95, 0.75, 0.35));
 
         // ================= MOTOR BRACKET =================
         var bh = [];

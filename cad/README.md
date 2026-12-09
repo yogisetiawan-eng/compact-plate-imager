@@ -75,8 +75,8 @@ front-right, beside the column.
 
 | | v2 multi-part (Part Studio 1, PETG) | Prototype (monolithic) |
 |---|---|---|
-| Made parts | 35 (11 printed structure + 8 blades + 16 clamp bars) | **2** (monolith + motor bracket) |
-| Fasteners | ~67 screws, 59 inserts, 3 dowels | **10 screws, 10 inserts** |
+| Made parts | 35 (11 printed structure + 8 blades + 16 clamp bars) | **3** (flexure monolith, lens mount, motor bracket) |
+| Fasteners | ~67 screws, 59 inserts, 3 dowels | **13 screws, 13 inserts** |
 | Envelope (x × y × z) | 116 × 150 × 80 mm (1.39 L) | 150 × 74 × 100 mm, motor to z 106 (1.18 L); footprint −36% |
 | Blades | reinforced (1.2 mm hinges, 4 mm middle), 65 mm free | plain 0.8 mm, 48 mm free |
 | Stress at ±10 mm | 8 MPa (0.41%) | 10.9 MPa (0.52%) |
@@ -90,6 +90,12 @@ front-right, beside the column.
 Print: lying on the back face (y = 46), PETG, 0.4 mm nozzle, blades = 2 perimeters, thin-wall detection on,
 footprint 150 × 100 mm, 74 mm tall, no supports. The Ø36 bore prints as a horizontal hole; the clamp slit sits at its top.
 
+Lens mount (separate, swappable): split clamp (Ø36.2 C-mount body below z 39.5, Ø30.2 tube lens above, 2 × M3 × 35
+across the slit). **Carrier interface, keep it for any future mount:** a 16 mm wide key standing 3 mm proud of the
+flexure (front face y = 27, z 23.5–71) fits a 16.3 mm groove in the mount's back face; 3 × M3 × 20 from the back of the
+carrier (x = 0; z = 30, 48, 64; counterbored) into heat-set inserts in the mount. Print the mount standing on its bottom
+face (bore vertical).
+
 Bought: NEMA 11 external lead-screw stepper (~34 mm body, 1 mm lead or finer, Ø6 screw ≥ 60 mm) with flange nut
 (nut bore Ø10.5 and 2 × M3 at 15 mm in the arm: match your nut); 2 × M3 × 35 column clamp, 2 × M3 nut, 2 × M3 × 12
-bracket (from below), 4 × M2.5 × 6 motor; 10 × M3 heat-set inserts (2 clamp, 2 nut, 2 bracket, 4 mounting from below).
+bracket (from below), 4 × M2.5 × 6 motor; 3 × M3 × 20 lens mount; 13 × M3 heat-set inserts (2 clamp, 3 lens mount, 2 nut, 2 bracket, 4 mounting from below).

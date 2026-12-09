@@ -103,7 +103,8 @@ flexure (front face y = 27, z 23.5–71) fits a 16.3 mm groove in the mount's ba
 carrier (x = 0; z = 30, 48, 64; counterbored) into heat-set inserts in the mount. Print the mount standing on its bottom
 face (bore vertical).
 
-Z stopper (separate, red): C-frame bolted to the front platform (2 × M3 × 12 from below into inserts) around a
+Z stopper (separate, red): C-frame on a side flange, bolted to the front platform with 2 × M3 × 10 from above
+(into heat-set inserts in the platform, clear of the post and jaws) around a
 10 × 6 mm tab on the carrier arm. Two M3 × 12 stop screws in heat-set inserts in the jaws, tips set to ±10.3 mm
 (0.3 mm past the ±10 mm working travel) and locked with an M3 nut; the jaw faces themselves stop the carrier at ±11 mm
 if a screw backs out. At ±11 mm the 0.6 mm PETG-CF blades see 0.43% strain, so the flexure cannot be overbent by
@@ -113,4 +114,4 @@ set the motor current low and use soft limits/homing so the motor never grinds a
 
 Bought: NEMA 11 external lead-screw stepper (~34 mm body, 1 mm lead or finer, Ø6 screw ≥ 60 mm) with flange nut
 (nut bore Ø10.5 and 2 × M3 at 15 mm in the arm: match your nut); 2 × M3 × 35 column clamp, 2 × M3 nut, 2 × M3 × 12
-bracket (from below), 4 × M2.5 × 6 motor; 3 × M3 × 20 lens mount; 2 × M3 × 12 stopper base + 2 × M3 × 12 stop screws + 2 × M3 nuts; 17 × M3 heat-set inserts (2 clamp, 3 lens mount, 2 nut, 2 bracket, 4 stopper, 4 mounting from below).
+bracket (from below), 4 × M2.5 × 6 motor; 3 × M3 × 20 lens mount; 2 × M3 × 10 stopper flange (from above) + 2 × M3 × 12 stop screws + 2 × M3 nuts; 17 × M3 heat-set inserts (2 clamp, 3 lens mount, 2 nut, 2 bracket, 2 stopper flange in the platform, 2 stop screws, 4 mounting from below).

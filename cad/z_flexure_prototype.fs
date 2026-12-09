@@ -208,11 +208,16 @@ export const zFlexurePrototype = defineFeature(function(context is Context, id i
         {
             mh = append(mh, Zh(p[0], p[1], -1, 5, dIns));
         }
-        // motor bracket and Z stopper screws from below (counterbored)
-        for (var p in [[55.5, -2], [55.5, 18], [27, -20], [35, -20]])
+        // motor bracket screws from below (counterbored)
+        for (var p in [[55.5, -2], [55.5, 18]])
         {
             mh = append(mh, Zh(p[0], p[1], -1, 7, dC));
             mh = append(mh, Zh(p[0], p[1], -1, cb, dCB));
+        }
+        // Z stopper: blind M3 inserts in the platform top, screws go in from above through the stopper flange
+        for (var y in [-23.5, -15.5])
+        {
+            mh = append(mh, Zh(45, y, 1, 7, dIns));
         }
         partM(context, id + "mono", s, mh, [], "Z flexure monolith", cFlex, mat);
 
@@ -260,14 +265,15 @@ export const zFlexurePrototype = defineFeature(function(context is Context, id i
         const tAdj = 10.3;
         const tHard = 11;
         var sh = [];
-        for (var x in [27, 35])
+        // flange screws (M3 x 10 from above, clear of the post and jaws)
+        for (var y in [-23.5, -15.5])
         {
-            sh = append(sh, Zh(x, -20, 5, 14, dIns));
+            sh = append(sh, Zh(45, y, 5, 12, dC));
         }
         sh = append(sh, Zh(31, -16.5, zTabLo - tHard - 6, zTabLo - tHard + 0.5, dIns));
         sh = append(sh, Zh(31, -16.5, zTabHi + tHard - 0.5, zTabHi + tHard + 6, dIns));
-        partM(context, id + "stop", [mkBox(context, id + "stF", vector(23, -26, 6), vector(39, -13, 14)),
-                    mkBox(context, id + "stP", vector(24, -26, 13.5), vector(38, -21, zTabHi + tHard + 5)),
+        partM(context, id + "stop", [mkBox(context, id + "stF", vector(23, -27, 6), vector(50, -12, 11)),
+                    mkBox(context, id + "stP", vector(24, -26, 10.5), vector(38, -21, zTabHi + tHard + 5)),
                     mkBox(context, id + "stL", vector(24, -21.5, zTabLo - tHard - 5), vector(38, -14, zTabLo - tHard)),
                     mkBox(context, id + "stU", vector(24, -21.5, zTabHi + tHard), vector(38, -14, zTabHi + tHard + 5))],
             sh, [], "Z stopper", color(0.85, 0.20, 0.20), mat);

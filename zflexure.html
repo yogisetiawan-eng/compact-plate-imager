@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Z Flexure 20 mm</title>
+<meta name="claude:search" content="Interactive 3D model of a 20 mm travel Z-axis flexure stage that lifts a microscope optical column. Folded parallelogram flexures with reinforced leaf springs bend live as you drag the Z slider, with hinge stress, spring force and support stiffness read out. It looks like a CAD viewer beside an engineering datasheet, with sizing tables and a parts list.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: engineering datasheet you can drive
+   IDEA the flexure's own test rig: drag the stage, watch every blade bend and its stress move
+   PICTURE live 3D flexure module carrying the optical column, hinges coloured by stress
+   COLOUR white ground, black ink, cobalt #1240e0 strip, green-to-red stress scale
+   TYPE Space Grotesk 600 titles and figures, Inter text
+   LAYOUT laptop: viewer with control column; phone: title, viewer, controls, tables */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d12,#e9ecf5);--mut:light-dark(#545b6b,#a3abbf);--zone:light-dark(#eef2ff,#121831);--line:light-dark(#d5dbec,#273052);--co:#1240e0;--co2:light-dark(#1240e0,#7d9bff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.fig-n{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.05}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,3vw)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.strip{background:var(--co);color:#fff}
+.strip .wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr);gap:20px;align-items:end;padding-block:22px 18px}
+.strip h1{font-size:clamp(30px,4vw,44px);margin:0}
+.strip p{margin:6px 0 0;color:#dfe6ff;font-size:15px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px 18px}
+.figs div{border-top:2px solid rgba(255,255,255,.5);padding-top:6px}
+.fig-n{font-size:clamp(20px,2.4vw,26px);white-space:nowrap}
+.figs small{display:block;color:#dfe6ff;font-size:13px}
+@media(max-width:800px){.strip .wrap{grid-template-columns:1fr}}
+</style>
+<header class="strip"><div class="wrap">
+ <div><h1>Z Flexure, 20 mm</h1><p>Folded parallelogram flexure with reinforced leaf springs. It lifts the whole optical column, so the objective-to-lens gap never changes.</p></div>
+ <div class="figs">
+  <div><span class="fig-n">±10 mm</span><small>Travel, frictionless</small></div>
+  <div><span class="fig-n" id="hS">192 MPa</span><small>Hinge stress at full stroke</small></div>
+  <div><span class="fig-n" id="hK">84%</span><small>Support stiffness kept</small></div>
+  <div><span class="fig-n">0.16 µm</span><small>Step (1/16 µstep)</small></div>
+  <div><span class="fig-n">≈4 µm</span><small>Sideways drift over stroke</small></div>
+ </div>
+</div></header>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;padding-block:18px}
+.view{position:relative;background:var(--zone);border:1px solid var(--line);border-radius:6px;height:min(70vh,620px);min-height:380px;overflow:hidden}
+.view canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block;touch-action:none}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut)}
+.tip{position:absolute;pointer-events:none;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 9px;font-size:13px;max-width:260px;display:none}
+.tip b{display:block}
+.vbar{position:absolute;left:10px;top:10px;display:flex;flex-wrap:wrap;gap:6px}
+.vbar button,.btns button,.seg button{font:500 14px Inter,sans-serif;min-height:36px;padding:0 12px;border-radius:4px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--co2);outline-offset:2px}
+.scale{position:absolute;right:10px;bottom:10px;font-size:13px;color:var(--mut);background:color-mix(in srgb,var(--bg) 80%,transparent);padding:4px 8px;border-radius:4px}
+.scale i{display:inline-block;width:90px;height:8px;vertical-align:middle;margin:0 6px;background:linear-gradient(90deg,#2bd46a,#f2c200,#e4002b);border-radius:2px}
+.panel{display:flex;flex-direction:column;gap:14px}
+.card{border:1px solid var(--line);border-radius:6px;padding:12px 14px}
+.card h3{font-size:17px;margin:0 0 8px}
+.row{display:grid;grid-template-columns:22px minmax(0,1fr) 74px;align-items:center;gap:8px}
+.row b{font-family:"Space Grotesk"}
+.row output{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px}
+input[type=range]{width:100%;accent-color:var(--co);height:28px}
+.btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg button[aria-pressed=true]{background:var(--co);color:#fff;border-color:var(--co)}
+.read{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;font-size:13px;color:var(--mut)}
+.read span{display:block;font:600 17px "Space Grotesk",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.meter{height:6px;background:var(--zone);border-radius:3px;overflow:hidden;margin-top:4px}
+.meter i{display:block;height:100%;width:0;background:#2bd46a}
+@media(max-width:900px){.main{grid-template-columns:1fr}.view{height:60vh}}
+</style>
+<main class="wrap main">
+ <div class="view" id="view">
+  <div class="load" id="load">Loading the 3D model…</div>
+  <div class="vbar"><button data-v="iso">Iso</button><button data-v="front">Front</button><button data-v="side">Side</button><button data-v="top">Top</button></div>
+  <div class="tip" id="tip"></div>
+  <div class="scale">hinge stress<i></i>allowable</div>
+ </div>
+ <aside class="panel">
+  <div class="card"><h3>Drive Z</h3>
+   <div class="row"><b>Z</b><input id="sz" type="range" min="-10" max="10" step="0.01" value="0" aria-label="Z position, mm"><output id="oz">0.00 mm</output></div>
+   <div class="btns"><button id="sweep">Sweep</button><button id="stack">Focus stack</button><button id="mid">Centre</button></div>
+  </div>
+  <div class="card"><h3>Blade material</h3>
+   <div class="seg"><button id="mTi" aria-pressed="true">Ti-6Al-4V, EDM</button><button id="mSt" aria-pressed="false">17-7PH blades</button></div>
+   <p id="mNote" style="font-size:13px;color:var(--mut);margin:8px 0 0">One wire-EDM piece, 0.15 mm hinges, 0.75 mm stiff middle.</p>
+  </div>
+  <div class="card"><h3>Live readout</h3>
+   <div class="read">
+    <div>Carrier Z<span id="rz">0.00 mm</span></div><div>Intermediate Z<span id="ri">0.00 mm</span></div>
+    <div>Hinge stress<span id="rs">0 MPa</span><div class="meter"><i id="ms"></i></div></div><div>Support stiffness<span id="rk">100%</span></div>
+    <div>Spring force<span id="rf">0.00 N</span></div><div>Nut load (down)<span id="rn">3.24 N</span></div>
+    <div>Hinge angle<span id="ra">0.0°</span></div><div>Lever angle<span id="rl">0.0°</span></div>
+   </div>
+  </div>
+ </aside>
+</main>
+
+<style>
+.band{padding-block:clamp(22px,3vw,40px);border-top:1px solid var(--line)}
+.band h2{font-size:clamp(24px,2.6vw,32px);margin:0 0 6px}
+.lead{color:var(--mut);max-width:72ch;margin:0 0 16px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:14px}
+.cols .card p{margin:0;font-size:15px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;background:var(--zone)}
+td.n{text-align:right;white-space:nowrap}
+.note{font-size:13px;color:var(--mut);margin-top:8px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mut);text-align:left}}
+</style>
+<section class="band"><div class="wrap">
+ <h2>How it reaches 20 mm</h2>
+ <p class="lead">A single parallelogram flexure tops out at a few millimetres before stress or support stiffness gives out. Four choices together take it to ±10 mm.</p>
+ <div class="cols">
+  <div class="card"><h3>Move the whole column</h3><p>Objective, turret, tube lens and camera ride the carrier together. The objective-to-lens gap stays at 6 mm, so 20 mm of focus costs no image quality.</p></div>
+  <div class="card"><h3>Fold it: two stages in series</h3><p>Each side has an outer stage (frame to intermediate body) and an inner stage folded back (intermediate body to carrier). Each takes ±5 mm, and their arc errors cancel.</p></div>
+  <div class="card"><h3>Reinforced blades</h3><p>Only short hinges at each end bend, so the blade keeps 84% of its support stiffness at full stroke. A plain blade of the same length keeps 5%.</p></div>
+  <div class="card"><h3>Slave the intermediate body</h3><p>A 2:1 lever on a cross-spring pivot forces each intermediate body to move exactly half. Without it the body has a free, low-frequency mode and the arc errors stop cancelling.</p></div>
+  <div class="card"><h3>Let gravity preload the nut</h3><p>The flexure is soft: 2.5 N at the end of travel against 3.2 N of column weight. The lead-screw nut is always loaded downward, so there's no backlash.</p></div>
+ </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <h2>Design values</h2>
+ <p class="lead">From the sizing run for this design. Material limits are design values with about 1.7 safety on fatigue, and need confirming for the chosen supplier.</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>Item</th><th>Ti-6Al-4V, monolithic EDM (recommended)</th><th>17-7PH blades, clamped (prototype)</th></tr></thead><tbody id="dv"></tbody></table></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <h2>Plain vs reinforced, ±5 mm per stage</h2>
+ <p class="lead">Why the blades are reinforced: support stiffness of a plain leaf spring collapses with deflection (JPE axial-stiffness formula); reinforced hinges barely deflect sideways.</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>Blade</th><th>Stress</th><th>Support stiffness kept</th><th>Verdict</th></tr></thead><tbody id="pr"></tbody></table></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <h2>Parts</h2>
+ <div class="scroll"><table class="stack"><thead><tr><th>Item</th><th>Part or spec</th><th>Qty</th><th>Why</th></tr></thead><tbody id="bom"></tbody></table></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <h2>Fitting it into the imager</h2>
+ <p class="lead">Moving the whole column 20 mm changes the head of Layout C.</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>Effect</th><th>Value</th><th>Note</th></tr></thead><tbody id="fit"></tbody></table></div>
+ <p class="note">Design rules from JPE Precision Point: leaf spring, reinforced leaf spring, folded leaf spring and zero-stiffness guidance pages (jpe-innovations.com/precision-point). Sizing script: calc/z_flexure.py.</p>
+</div></section>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const MATS={ti:{name:"Ti-6Al-4V",E:114e9,t:0.15e-3,sa:300e6,note:"One wire-EDM piece, 0.15 mm hinges, 0.75 mm stiff middle."},
+            st:{name:"17-7PH",E:204e9,t:0.10e-3,sa:300e6,note:"0.10 mm spring-steel blades with screwed stiffener plates; cheap to prototype and replace."}};
+const L=40e-3,LAM=1/6,B=15e-3,M=0.33,G=9.81;
+let mat=MATS.ti;
+function calc(dz){ // dz carrier displacement, m
+ const l=LAM*L,Ll=L-l,u=Math.abs(dz)/2,th=u/Ll,E=mat.E,t=mat.t;
+ const s=E*t*th/(2*l),keep=1/(1+12/700*((th*l/2)/t)**2);
+ const kz=4*1.4*E*B*t**3/L**3/2; const F=kz*dz;
+ return {th,s,keep,F,nut:M*G+F,kz};}
+const DV=[["Stroke","±10 mm (20 mm)","±10 mm (20 mm)"],["Stages","2 per side, folded, 2 blade levels 50 mm apart","same"],
+ ["Blade","40 × 15 mm, hinges 6.7 mm long, 0.15 mm; middle 0.75 mm","40 × 15 mm, hinges 6.7 mm, 0.10 mm; stiffener 0.5 mm"],
+ ["Hinge stress at ±10 mm","192 MPa","230 MPa"],["Support stiffness kept","84%","70%"],
+ ["Z stiffness","0.25 N/mm (2.5 N at ±10 mm)","0.13 N/mm (1.3 N at ±10 mm)"],
+ ["Lateral stiffness, width / axial","2,345 / 22,600 N/mm (424 / 1,318 Hz)","2,797 / 22,500 N/mm (463 / 1,314 Hz)"],
+ ["Arc error per stage","375 µm, cancelled by folding; ≈4 µm left with 1% mismatch","same"],
+ ["Drive","NEMA 8 + M4 × 0.5 lead screw, anti-backlash nut: 1.2 mNm needed","same"],
+ ["Step","2.5 µm full, 0.16 µm at 1/16","same"],["Moving mass","0.33 kg (column, turret, carrier; assumed)","same"]];
+const PR=[["Plain, 17-7PH, t 0.10, L 40","191 MPa","2.3%","Stiffness collapses"],["Plain, Ti, t 0.20, L 40","214 MPa","8.5%","Stiffness collapses"],
+ ["Reinforced, 17-7PH, t 0.10, L 40","230 MPa","70%","Prototype"],["Reinforced, Ti, t 0.15, L 40","192 MPa","84%","Chosen"],["Reinforced, Ti, t 0.20, L 40","257 MPa","90%","Stiffer, less fatigue margin"]];
+const BOM=[["flex","Flexure body","Ti-6Al-4V, wire EDM, one piece per side (or 17-7PH blades + 7075 clamps for the prototype)","2","Frictionless, no assembly error in the blades"],
+ ["lever","Slaving lever","7075 lever, 2:1, on a cross-spring pivot; pinned to the intermediate body and the carrier with flexure links","2","Intermediate body moves exactly half"],
+ ["carrier","Carrier","7075-T6, holds camera, tube lens and turret as one rigid column","1","Gap stays at 6 mm over the whole stroke"],
+ ["frame","Fixed frame","7075-T6 base and side walls carrying the outer blade clamps and lever pivots","1","Mounts to the Y carriage"],
+ ["motor","Z motor","NEMA 8 stepper, M4 × 0.5 lead screw, anti-backlash nut on the carrier","1","Holds with power off; gravity keeps the nut loaded"],
+ ["stop","Hard stops","Elastomer-tipped stops at ±10.5 mm","2","Keeps hinges below yield if the drive overruns"],
+ ["sensor","Home sensor","Slot photo-interrupter at −10 mm","1","Absolute reference; autofocus closes the loop"],
+ ["enc","Option: encoder","Renishaw ATOM DX-class readhead on the carrier","1","Absolute Z without image autofocus"]];
+const FIT=[["Head footprint at flexure level","≈96 × 92 mm (was 44 × 58)","Blades on ±x sides, levers at +y, motor at −y"],
+ ["Height","+10 mm","Camera needs 10 mm more floor clearance at Z = −10"],
+ ["Z module height","≈90 mm frame","Blade levels 50 mm apart, around camera and lens"],
+ ["Plate coverage","Unchanged","XY travel and LED array unchanged; LED distance varies ±10 mm with plate type"],
+ ["Gap rule","Met at any Z","Whole column moves; objective-to-lens gap fixed at 6 mm"]];
+const tr=(r,h)=>"<tr>"+r.map((c,i)=>`<td data-l="${h[i]}">${esc(c)}</td>`).join("")+"</tr>";
+$("dv").innerHTML=DV.map(r=>tr(r,["Item","Ti","17-7PH"])).join("");
+$("pr").innerHTML=PR.map(r=>tr(r,["Blade","Stress","Kept","Verdict"])).join("");
+$("bom").innerHTML=BOM.map(r=>tr(r.slice(1),["Item","Part","Qty","Why"])).join("");
+$("fit").innerHTML=FIT.map(r=>tr(r,["Effect","Value","Note"])).join("");
+
+if(!window.THREE){$("load").textContent="The 3D library could not load. The tables below still apply.";}
+else{
+const view=$("view"),tip=$("tip");
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));
+view.prepend(renderer.domElement);$("load").remove();
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(32,1,2,4000);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;
+scene.add(new THREE.HemisphereLight(0xffffff,0x7d8799,.95));
+const sun=new THREE.DirectionalLight(0xffffff,.75);sun.position.set(200,350,250);scene.add(sun);
+function bg(){const d=document.documentElement.dataset.theme==="dark"||(!document.documentElement.dataset.theme&&matchMedia("(prefers-color-scheme: dark)").matches);scene.background=new THREE.Color(d?0x0f1530:0xeef2ff)}
+bg();new MutationObserver(bg).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+const Mt=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,metalness:.25,roughness:.55},o));
+const MAT={al:Mt(0xc9d1dc),alD:Mt(0x3a414d),ti:Mt(0x8f9aaa,{metalness:.7,roughness:.35}),steel:Mt(0x9aa2ad,{metalness:.85,roughness:.3}),
+ motor:Mt(0x1d2026),cap:Mt(0xb8bec7,{metalness:.6}),lens:Mt(0x16181d),obj:Mt(0x2b2f36,{metalness:.5}),band:Mt(0xf2c200),red:Mt(0xd93025),
+ pcb:Mt(0x1e7a3c),plate:Mt(0xffffff,{transparent:true,opacity:.3}),lever:Mt(0x1240e0,{metalness:.3})};
+const EDGE=new THREE.LineBasicMaterial({color:0x10131a,transparent:true,opacity:.28});
+const PARTS={frame:["Fixed frame","7075-T6 base and side walls; outer blade clamps and lever pivots"],flex:["Reinforced blade","Thin hinges at each end, stiff middle; colour shows hinge stress"],
+ inter:["Intermediate body","Moves exactly half the carrier travel, set by the lever"],carrier:["Carrier","Holds the whole optical column"],lever:["Slaving lever","2:1 on a cross-spring pivot"],
+ motor:["Z motor","NEMA 8 + M4 × 0.5 lead screw"],cam:["HQ camera","Rides the carrier"],lens:["Tube lens","CIL536-class 50 mm"],obj:["Objective","On the 2-objective turret"],stop:["Hard stop","±10.5 mm"]};
+const tagk=(o,k)=>(o.userData.k=k,o);
+function box(p,k,x,y,z,w,d,h,m,e=true){const me=new THREE.Mesh(new THREE.BoxGeometry(w,d,h),m);me.position.set(x+w/2,y+d/2,z+h/2);if(e)me.add(new THREE.LineSegments(new THREE.EdgesGeometry(me.geometry),EDGE));p.add(tagk(me,k));return me}
+function cyl(p,k,cx,cy,cz,r,len,m){const me=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,32),m);me.rotation.x=Math.PI/2;me.position.set(cx,cy,cz);me.add(new THREE.LineSegments(new THREE.EdgesGeometry(me.geometry,30),EDGE));p.add(tagk(me,k));return me}
+const root=new THREE.Group();root.rotation.x=-Math.PI/2;scene.add(root);
+const fixed=new THREE.Group(),car=new THREE.Group(),inter=new THREE.Group();root.add(fixed,car,inter);
+// geometry (mm): column on the z axis; blade levels at z 20 and 70; blades along y from -22 to +18
+const ZL=[20,70],Y0=-22,Y1=18,XB0=22,XB1=37;
+box(fixed,"frame",-48,-50,0,96,96,4,MAT.al);
+[-1,1].forEach(sx=>{box(fixed,"frame",sx>0?44:-48,-30,4,4,76,86,MAT.al);
+ ZL.forEach(z=>box(fixed,"frame",sx>0?XB0:-44,-28,z-3,22,6,3,MAT.alD));
+ box(fixed,"frame",sx>0?40:-44,38,40,4,6,10,MAT.alD);});
+// carrier: clamp blocks above inner blades + plates around the column + column
+ZL.forEach(z=>{box(car,"carrier",-XB1,-28,z+5,2*XB1,6,3,MAT.al);box(car,"carrier",-22,-28,z+5,44,48,3,MAT.al)});
+[-1,1].forEach(sx=>{box(car,"carrier",sx>0?20:-22,-28,23,2,48,52,MAT.al);box(car,"carrier",sx>0?20:-39,8,43,19,4,4,MAT.alD);box(car,"carrier",sx>0?37.5:-39.5,8,41,2,14,8,MAT.alD)});
+// column (camera board 15 mm up so Z = -10 clears the base): board, C-mount body, lens, turret, objectives
+box(car,"cam",-19,-19,15,38,38,1.6,MAT.pcb);cyl(car,"cam",0,0,27,18,20.9,MAT.alD);cyl(car,"lens",0,0,57.75,15,40.5,MAT.lens);
+cyl(car,"obj",-13,0,82.25,27,3.5,MAT.alD);cyl(car,"obj",0,0,101.2,10,34.4,MAT.obj);cyl(car,"obj",0,0,87,10.3,2.5,MAT.band);
+cyl(car,"obj",-26,0,103.6,10,39.2,MAT.obj);cyl(car,"obj",-26,0,87,10.3,2.5,MAT.red);
+box(car,"carrier",-6,-46,40,12,14,8,MAT.alD);
+// intermediate bodies: vertical bars at the +y end of the blades, tabs to the lever
+[-1,1].forEach(sx=>{box(inter,"inter",sx>0?XB0:-XB1,Y1,ZL[0]-3,15,6,ZL[1]-ZL[0]+10,MAT.ti);box(inter,"inter",sx>0?36:-40,24,43,4,8,4,MAT.ti)});
+// motor + screw (fixed)
+box(fixed,"motor",-10,-49,4,20,20,30,MAT.motor);cyl(fixed,"motor",0,-39,60,2,52,MAT.steel);
+box(fixed,"stop",-4,-43,88,8,8,4,MAT.alD);
+// blades: each = hinge, stiff middle, hinge (rebuilt from the current displacement)
+const blades=[];
+function mkBlade(sx,z0,dzA,dzB,outer){ // outer: frame(y0,dz 0)->inter(y1,dz/2); inner: inter(y1,dz/2)->carrier(y0,dz)
+ const g=new THREE.Group();root.add(g);const parts=[0,1,2].map(i=>{const m=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),i===1?MAT.ti.clone():new THREE.MeshStandardMaterial({color:0x2bd46a,metalness:.4,roughness:.4}));tagk(m,"flex");g.add(m);return m});
+ blades.push({g,parts,sx,z0,outer});}
+[-1,1].forEach(sx=>ZL.forEach(z=>{mkBlade(sx,z,0,0,true);mkBlade(sx,z+4,0,0,false)}));
+function placeSeg(m,y1,z1,y2,z2,t){const dy=y2-y1,dz=z2-z1,len=Math.hypot(dy,dz);m.scale.set(15,len,t);m.position.set(0,(y1+y2)/2,(z1+z2)/2);m.rotation.set(Math.atan2(dz,dy),0,0)}
+const CG=new THREE.Color(0x2bd46a),CY=new THREE.Color(0xf2c200),CR=new THREE.Color(0xe4002b);
+function stressCol(r){r=Math.min(1,Math.max(0,r));return r<.5?CG.clone().lerp(CY,r*2):CY.clone().lerp(CR,(r-.5)*2)}
+function updBlades(dz){
+ const l=LAM*40,Lt=40,res=calc(dz/1000),col=stressCol(res.s/mat.sa),tH=mat.t*1000*4,tM=tH*5;
+ blades.forEach(b=>{const yA=b.outer?Y0:Y1,yB=b.outer?Y1:Y0,zA=b.z0+(b.outer?0:dz/2),zB=b.z0+(b.outer?dz/2:dz);
+  const dir=Math.sign(yB-yA),d=zB-zA,o=d*.5*l/(Lt-l);
+  const p1y=yA+dir*l,p1z=zA+o,p2y=yB-dir*l,p2z=zB-o;
+  placeSeg(b.parts[0],yA,zA,p1y,p1z,tH);placeSeg(b.parts[1],p1y,p1z,p2y,p2z,tM);placeSeg(b.parts[2],p2y,p2z,yB,zB,tH);
+  b.g.position.x=b.sx*(XB0+7.5);b.parts[0].material.color.copy(col);b.parts[2].material.color.copy(col)});
+ return res}
+// levers: pivot on the frame at (y 41, z 45); intermediate pin 10 mm, carrier pin 20 mm from the pivot
+const levers=[-1,1].map(sx=>{const g=new THREE.Group();g.position.set(sx*41.5,41,45);root.add(g);box(g,"lever",-1,-24,-2,2,26,4,MAT.lever);cyl(g,"lever",0,0,0,2.5,3,MAT.steel);return g});
+// views
+const C=new THREE.Vector3(0,62,0);
+function setView(v){const r=420,P={iso:[.9,.55,.95],front:[0,.08,1],side:[1,.08,0],top:[0,1,.0001]}[v];camera.position.set(C.x+P[0]*r,C.y+P[1]*r,C.z+P[2]*r);controls.target.copy(C);controls.update()}
+document.querySelectorAll(".vbar button").forEach(b=>b.onclick=()=>setView(b.dataset.v));setView("iso");
+function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(view);resize();
+// motion
+const S={p:0,v:0,t:0,vm:5,a:40};let seq=null;
+function step(dt){const d=S.t-S.p;if(Math.abs(d)<1e-5&&Math.abs(S.v)<1e-3){S.p=S.t;S.v=0;return}
+ const vd=Math.sign(d)*Math.min(S.vm,Math.sqrt(2*S.a*Math.abs(d)));const dv=vd-S.v,lim=S.a*dt;S.v+=Math.max(-lim,Math.min(lim,dv));
+ const np=S.p+S.v*dt;if(Math.sign(S.t-np)!==Math.sign(d)){S.p=S.t;S.v=0}else S.p=np}
+$("sz").addEventListener("input",e=>{seq=null;S.t=+e.target.value});
+$("mid").onclick=()=>{seq=null;S.t=0};
+$("sweep").onclick=()=>{seq={pts:[-10,10,0],i:0,w:0}};
+$("stack").onclick=()=>{const p=[];for(let i=0;i<=10;i++)p.push(-0.1+i*0.02);p.push(0);seq={pts:p,i:0,w:0}};
+function setMat(k){mat=MATS[k];$("mTi").setAttribute("aria-pressed",k==="ti");$("mSt").setAttribute("aria-pressed",k==="st");$("mNote").textContent=mat.note;
+ const f=calc(.01);$("hS").textContent=Math.round(f.s/1e6)+" MPa";$("hK").textContent=Math.round(f.keep*100)+"%"}
+$("mTi").onclick=()=>setMat("ti");$("mSt").onclick=()=>setMat("st");
+// hover
+const ray=new THREE.Raycaster(),mp=new THREE.Vector2();
+renderer.domElement.addEventListener("pointermove",e=>{const r=renderer.domElement.getBoundingClientRect();mp.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mp,camera);
+ const h=ray.intersectObject(root,true).find(x=>x.object.userData.k);if(h){const p=PARTS[h.object.userData.k];tip.innerHTML=`<b>${esc(p[0])}</b>${esc(p[1])}`;tip.style.display="block";tip.style.left=Math.min(e.clientX-r.left+14,r.width-270)+"px";tip.style.top=(e.clientY-r.top+14)+"px"}else tip.style.display="none"});
+renderer.domElement.addEventListener("pointerleave",()=>tip.style.display="none");
+let last=performance.now(),uiT=0;
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(seq){if(S.p===S.t&&S.v===0){if(seq.w>0)seq.w-=dt;else{if(seq.i>=seq.pts.length)seq=null;else{S.t=seq.pts[seq.i++];seq.w=.15}}}}
+ let rem=dt;while(rem>0){const h=Math.min(.002,rem);step(h);rem-=h}
+ const dz=S.p;car.position.z=dz;inter.position.z=dz/2;const res=updBlades(dz);
+ const phi=Math.asin(Math.max(-1,Math.min(1,dz/20)));levers.forEach(g=>g.rotation.x=-phi);
+ uiT-=dt;if(uiT<=0){uiT=.06;$("rz").textContent=dz.toFixed(2)+" mm";$("ri").textContent=(dz/2).toFixed(2)+" mm";
+  $("rs").textContent=Math.round(res.s/1e6)+" MPa";$("ms").style.width=Math.min(100,100*res.s/mat.sa)+"%";$("ms").style.background=res.s>mat.sa?"#e4002b":"#2bd46a";
+  $("rk").textContent=Math.round(res.keep*100)+"%";$("rf").textContent=res.F.toFixed(2)+" N";$("rn").textContent=res.nut.toFixed(2)+" N";
+  $("ra").textContent=(res.th*180/Math.PI).toFixed(1)+"°";$("rl").textContent=(phi*180/Math.PI).toFixed(1)+"°";$("oz").textContent=S.t.toFixed(2)+" mm";if(seq)$("sz").value=S.t}
+ controls.update();renderer.render(scene,camera);requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+}
+}
+</script>
+</body>
+</html>

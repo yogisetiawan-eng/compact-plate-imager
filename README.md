@@ -26,6 +26,9 @@ v4 folds in the IMAGER V3 optics study (industrial tube lens, gap rule, turret, 
 |---|---|
 | `index.html` | Interactive 3D model and spec sheet |
 | `docs/design.md` | Design decisions, results and open items |
+| `zflexure.html` | Interactive 3D model of the 20 mm travel Z flexure |
+| `docs/z-flexure.md` | Z flexure concept, values and open items |
+| `calc/z_flexure.py` | Z flexure sizing |
 | `calc/sizing.py` | Sizing calculations behind the numbers (plain Python, no dependencies) |
 
 Run `python3 calc/sizing.py` to reproduce travel, envelope, motor torque, Z flexure, move-time, error-budget, optics and LED-array figures.

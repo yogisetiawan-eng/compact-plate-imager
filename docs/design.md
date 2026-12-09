@@ -1,43 +1,39 @@
-# Compact 3-axis stage for SBS plate imaging — design v3 (2026-12-09)
+# Compact 3-axis stage for SBS plate imaging — design v4 (2026-12-09)
 
-Interactive 3D model: `index.html` in this repo (also on claude.ai as "Compact Plate Imager").
+Interactive 3D model: `index.html` (claude.ai artifact "Compact Plate Imager"; live page on GitHub Pages).
 
-## Architecture
-- Plate fixed on a deck; inverted optics move underneath on stacked X/Y; Z moves only the objective (infinity space to tube lens).
-- Optics = reference C: RMS objective (PLN2X / RMS10X, 45 mm parfocal) + C-mount 50 mm f/2.8 tube lens + HQ camera (IMX477), ~117 mm sample-to-sensor. Layout A matches C (gap 6.5 mm at mid-Z, 5 mm at Z −1.5). Layout B adds a 45° mirror, stretching the objective-to-lens gap to ~25 mm: vignetting not yet checked.
-- Illumination: programmable LED array above the plate (v2; replaced the edge-lit light guide).
-- Standalone module first; incubator install later (stainless MGN guides chosen with that in mind).
+## What changed in v4 (from the IMAGER V3 optics study)
+- Tube lens: industrial 2/3" 50 mm lens, Commonlands CIL536-F2.8 class (Ø30 × 40.5 mm, 64 g, ≈$149). 100% corner light, whole 96-well in one 2X frame with ≈0.9 mm margin. Upgrade if 10X corners must be sharp: Fujinon CF50ZA-1S (1.1", +28 mm).
+- Optical stack (z = 0 at well bottom): objective shoulder −45, lens front −51, flange −91.5, sensor −109, camera board back −114. Sample → board back 114 mm (was 118.5).
+- Objective-to-lens gap 6 mm nominal, 5–7 mm across focus: 10X mid-field sharpness drops with gap (Strehl 0.71 → 0.48 from 4.5 to 10.5 mm). So Z focus stroke is ±1 mm, and Layout B (front fold, gap ≈25 mm) is dropped.
+- Two-objective turret (PLN2X + RMS10X, 180° apart on a 58 mm disc) rides the Z flexure; centre 15 mm off-axis so it adds no width. Small stepper + spring ball detent (<10 µm switching repeatability, as in V3).
+- Sensor tilt ≤ 0.3°, depth of focus at the sensor ±23 µm: screw-together C-mount, lens focus ring locked near infinity, focus with the objective.
+- Host: Raspberry Pi 5 on edge against the −x wall (dead zone in Layout C); CSI flat-flex service loop to the moving camera.
+- LED array kept (not a display): only lit LEDs draw power (a display backlight burns 8–15 W), no PWM banding. Added: wider disk near the well edge for the meniscus; flat-field per session through a blank plate with medium; 2X DPC in tiles.
 
 ## Layouts, envelope incl. LED array
-- C, straight (team proposal, default in the model): 192 × 156 × 171 mm, ~5.1 L. Camera near the floor, lens and objective in one straight column (reference C, no mirror). X rails on side ledges at lens height; an X beam rides them; head cantilevered on a side-mounted Y rail on the beam; X motor folded at the +x end, Y motor hanging under the beam, Z motor on the -x side. 44 mm shorter than A at about the same volume; X rails ~78 mm below the sample (Abbe 7.5 µm per 20 arcsec); head moment on the Y block 0.07 N·m static.
-- B, folded: 228 × 130 × 164 mm, ~4.9 L. Smallest volume; mirror alignment and fold vignetting to check.
-- A, upright: 166 × 144 × 215 mm, ~5.1 L. Smallest footprint.
-- (Before the LED array: B 141 mm tall, A 192 mm.)
+- C, straight (default): 192 × 159 × 167 mm, ≈5.1 L. Camera board 3 mm above the base; X rails on side ledges at lens height; X beam rides them; head on a side-mounted Y rail; X motor folded at +x end; Y motor under the beam; Z motor on a +y shelf; turret toward −x over the beam.
+- A, upright: 166 × 152 × 211 mm, ≈5.3 L. Column stacked on the XY stage, motors in a 22 mm bay; turret toward +y.
+- B, folded: dropped in v4 (gap rule).
+- For reference, the V3 concept: 263 × 235 × 202 mm, ≈12.5 L.
 
 ## Axes
-- X: 114 mm stroke (112 imaging), 2× HIWIN MGN7H, Ø6×2 C5 ball screw, NEMA 8 folded 1:1 GT2 belt. 10 µm/full step, 0.625 µm at 1/16.
-- Y: 78 mm stroke (76 imaging), 2× MGN7C, same drive, motor rides on X carriage.
-- Z: ±1.5 mm, compound double-parallelogram flexure (0.2×10×18 mm 17-7PH blades, 268 MPa at full stroke), NEMA 6 + M3×0.5 screw + 1:4 wedge: 0.039 µm per 1/16 µstep.
-- Controller: MCU + 3× TMC5240, 24 V.
+- X: 114 mm stroke (112 imaging), HIWIN MGN7, Ø6×2 C5 ball screw, NEMA 8 folded 1:1 GT2 belt. 0.625 µm per 1/16 µstep.
+- Y: 78 mm stroke (76 imaging), same drive. Layout C: head cantilevered (0.07 N·m static on the Y block) → MGN9 or two blocks.
+- Z: ±1 mm, compound double-parallelogram flexure (0.2 × 10 × 18 mm 17-7PH blades, 179 MPa), NEMA 6 + M3 × 0.5 + 1:4 wedge, 0.039 µm per 1/16 µstep; holds with power off (no heat). ≥8× torque margin with turret + objectives (180 g assumed). Voice coil (V3 proposal) is the alternative for fast sweep stacks, at the cost of holding current.
+- Per-well image autofocus (rails and plate are not flat to ±4 µm over 100 mm).
+
+## Optics and camera
+- 10X: 0.56 µm/px, field 2.26 × 1.70 mm. 2X: 2.79 µm/px, field 11.3 × 8.5 mm.
+- Green light by default; white LED + ≈490 nm long-pass also usable with the industrial lens.
 
 ## LED array
-- 59 × 45 = 2,655 RGB LEDs, 2.5 mm pitch, 145 × 110 mm, centred on travel; LED faces 40 mm above well bottom (0.0625 NA per LED step).
-- APA102-2020 class, lit LEDs fully on (colour 255, global 31) → no PWM in exposure (rolling shutter). SK9822 class if current-based dimming is needed. Avoid WS2812 (≈430 Hz PWM).
-- Green ~525 nm default (sharpest, half of Bayer pixels); red ~630 nm for gentle time-lapse.
-- 10X patterns: brightfield σ 0.5 disk (13 LEDs, r 5.2 mm); DPC 4 half-disks σ 1 (~24 LEDs each, r 10.3 mm); darkfield NA 0.28–0.40 (76 LEDs). 2X: brightfield disk r 9.5 mm (45 LEDs) for the full field; darkfield NA 0.08–0.15; no DPC at 2X.
-- Pattern changes between frames on the HQ camera XVS pulse; 4 SPI chains (~5 ms full update).
-- 10X green: Rayleigh 1.28 µm vs 0.79 µm green-pixel sampling (slightly under Nyquist); a monochrome IMX477 would fix that.
-
-## Sizing results (see `calc/sizing.py`)
-- Torque need X 5.7 / Y 4.9 mNm vs ~15 mNm assumed usable at 1200 rpm (margin 2.6× / 3.1×).
-- 9 mm well step 0.245 s; 96-well, 1 image/well: ~31 s (55 s with 0.25 s AF per well).
-- 10X: 0.56 µm/px, FOV 2.26 × 1.70 mm. 2X: 2.79 µm/px, FOV 11.3 × 8.5 mm.
-- XY accuracy ~19 µm raw, ~7 µm after grid-slide map; repeatability ~1.9 µm RSS (assumed component values).
+- 59 × 45 RGB LEDs (APA102-2020 class), 2.5 mm pitch, 40 mm above the well bottom; lit LEDs fully on (no PWM in exposure).
+- 10X: brightfield σ 0.5 (13 LEDs), DPC half-disks (≈24 each), darkfield NA 0.28–0.40 (76). 2X: brightfield disk r 9.5 mm (45); DPC in tiles.
 
 ## Open items
-- Confirm NEMA 8 torque at 1200 rpm / 24 V from the torque curve.
-- Check vignetting of the Layout B fold (objective-to-lens gap ~25 mm).
-- Layout C: Y rail stiffness under the cantilevered head (MGN9 or two blocks); settle time.
-- Confirm LED green wavelength and brightness on the chosen part; bench-check exposure times.
-- Z ±1.5 mm covers one plate family; 24 mm blades give ~±2.7 mm if mixing plate types.
-- CAD in Onshape next.
+- Measure the PLN2X pupil position (not published; decides 2X quality with the 2/3" lens).
+- Bench-test the CIL536: corner vs centre best focus ≤ ≈70 µm (2X), ≤ ≈4 µm (10X).
+- Confirm NEMA 8 torque at 1200 rpm / 24 V; Layout C Y-rail stiffness and settle time.
+- Confirm LED green wavelength/brightness; bench-check exposure and banding with the HQ.
+- CAD in Onshape.

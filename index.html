@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Compact Plate Imager</title>
-<meta name="claude:search" content="Interactive 3D model of a compact three-axis XYZ stage for imaging SBS microplates from below, with the plate fixed, the optics moving and a programmable LED array overhead. You can drive each axis, run demo moves and a serpentine well-plate scan, click a well to go there, switch brightfield, phase (DPC) and darkfield LED patterns, and switch between straight, folded and upright layouts. It looks like a CAD viewer beside an engineering datasheet, with axis, LED and parts tables.">
+<meta name="claude:search" content="Interactive 3D model of a compact three-axis XYZ stage for imaging SBS microplates from below, with the plate fixed, the optics moving and a programmable LED array overhead. You can drive each axis, run demo moves and a serpentine well-plate scan, click a well to go there, switch brightfield, phase (DPC) and darkfield LED patterns, switch the objective turret, and compare a straight-column and an upright layout. It looks like a CAD viewer beside an engineering datasheet, with axis, LED and parts tables.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -37,9 +37,9 @@ h1,h2,h3,.fig-n{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;let
 @media(max-width:800px){.strip .wrap{grid-template-columns:1fr}}
 </style>
 <header class="strip"><div class="wrap">
- <div><h1>Compact Plate Imager</h1><p>3-axis XYZ stage for SBS plates. The plate stays still and the optics move underneath it.</p></div>
+ <div><h1>Compact Plate Imager</h1><p>3-axis XYZ stage for SBS plates, v4. The plate stays still and a straight optical column moves underneath it.</p></div>
  <div class="figs" id="figs">
-  <div><span class="fig-n" id="fEnv">192 × 156 × 171</span><small>Envelope, mm (W × D × H)</small></div>
+  <div><span class="fig-n" id="fEnv">192 × 159 × 167</span><small>Envelope, mm (W × D × H)</small></div>
   <div><span class="fig-n" id="fVol">5.1 L</span><small id="fLay">Layout C, straight</small></div>
   <div><span class="fig-n">112 × 76</span><small>Imaging travel, mm</small></div>
   <div><span class="fig-n">0.625 µm</span><small>XY step (1/16 µstep)</small></div>
@@ -93,13 +93,13 @@ select{font:16px Inter,sans-serif;min-height:38px;border:1px solid var(--line);b
  </div>
  <aside class="panel">
   <div class="card"><h3>Layout</h3>
-   <div class="seg seg3"><button id="layC" aria-pressed="true">C · straight</button><button id="layB" aria-pressed="false">B · folded</button><button id="layA" aria-pressed="false">A · upright</button></div>
-   <p id="layNote" style="font-size:13px;color:var(--mut);margin:8px 0 0">Camera, lens and objective in one straight column; rails beside it.</p>
+   <div class="seg"><button id="layC" aria-pressed="true">C · straight</button><button id="layA" aria-pressed="false">A · upright</button></div>
+   <p id="layNote" style="font-size:13px;color:var(--mut);margin:8px 0 0">Straight column beside the rails: shortest unit, easiest alignment.</p>
   </div>
   <div class="card"><h3>Jog each axis</h3>
    <div class="row"><b>X</b><input id="sx" type="range" min="0" max="114" step="0.01" value="57" aria-label="X target, mm"><output id="ox">57.00 mm</output></div>
    <div class="row"><b>Y</b><input id="sy" type="range" min="0" max="78" step="0.01" value="39" aria-label="Y target, mm"><output id="oy">39.00 mm</output></div>
-   <div class="row"><b>Z</b><input id="sz" type="range" min="-1.5" max="1.5" step="0.001" value="0" aria-label="Z target, mm"><output id="oz">0 µm</output></div>
+   <div class="row"><b>Z</b><input id="sz" type="range" min="-1" max="1" step="0.001" value="0" aria-label="Z target, mm"><output id="oz">0 µm</output></div>
    <div class="btns"><button id="dx">Demo X</button><button id="dy">Demo Y</button><button id="dz">Demo Z</button><button id="scan" class="wide">Scan plate</button><button id="home">Home</button><button id="stop">Stop</button><button id="center">Centre</button></div>
   </div>
   <div class="card"><h3>Live readout</h3>
@@ -120,7 +120,7 @@ select{font:16px Inter,sans-serif;min-height:38px;border:1px solid var(--line);b
   <div class="card"><h3>View and plate</h3>
    <div class="opts">
     <label>Plate<select id="fmt"><option value="96">96-well</option><option value="384">384-well</option><option value="24">24-well</option><option value="6">6-well</option></select></label>
-    <label>Objective<select id="obj"><option value="10">RMS10X</option><option value="2">PLN2X</option></select></label>
+    <label>Objective (turret)<select id="obj"><option value="10">RMS10X</option><option value="2">PLN2X</option></select></label>
     <label>Z shown ×<select id="zex"><option>1</option><option selected>3</option><option>6</option></select></label>
     <label>Sim speed<select id="spd"><option value="0.25">0.25×</option><option value="1" selected>1×</option><option value="4">4×</option></select></label>
     <label class="chk"><input id="cLid" type="checkbox" checked>LED board</label>
@@ -149,13 +149,15 @@ tbody tr[data-k]:hover{background:var(--zone)}
 </style>
 <section class="band"><div class="wrap">
  <h2>Why it is this small</h2>
- <p class="lead">These choices set the size. All three layouts share the Z module, LED array and drive parts; they differ in the optical path and where the rails and motors sit.</p>
+ <p class="lead">v4 folds in the IMAGER V3 optics study: industrial tube lens, short objective gap, ±1 mm focus, a turret, and no mirror. Both layouts share the optics, Z module, LED array and drive parts.</p>
  <div class="cols">
   <div class="card"><h3>Plate fixed, optics fly</h3><p>Only travel plus the 44 mm head adds to the plate footprint, about 40% less area than moving the plate over fixed optics. The medium never sloshes.</p></div>
   <div class="card"><h3>Folded screw drives</h3><p>Each NEMA 8 motor sits beside its Ø6 ball screw on a 1:1 GT2 belt, so no motor sticks out past the screw end.</p></div>
   <div class="card"><h3>Flexure Z with a wedge</h3><p>Only the objective moves (the gap to the tube lens is in infinity space). Blades have no friction or backlash, and the 1:4 wedge gives 0.04 µm per microstep.</p></div>
-  <div class="card"><h3>One fold mirror (B)</h3><p>Lens and camera ride flat, so B is about 50 mm shorter than A. Motors and the controller board sit in the free space under the tail.</p></div>
-  <div class="card"><h3>Straight column (C)</h3><p>No mirror: camera, lens and objective stay on one axis for easy alignment. The rails sit beside the column, so C is 44 mm shorter than A at about the same volume.</p></div>
+  <div class="card"><h3>Industrial tube lens</h3><p>A 2/3" machine-vision 50 mm lens (CIL536 class, Ø30 × 40.5 mm) gives full corner light and fits a whole 96-well in one 2X frame. Sample to camera board: 114 mm.</p></div>
+  <div class="card"><h3>No fold (B dropped)</h3><p>The V3 optics study shows 10X softens as the objective-to-lens gap grows. A mirror in front of the lens needs about 25 mm, so the column stays straight with a 5–7 mm gap.</p></div>
+  <div class="card"><h3>Two-objective turret</h3><p>PLN2X and RMS10X sit 180° apart on a 58 mm disc riding the Z flexure. It fits inside the head width, so it adds no size.</p></div>
+  <div class="card"><h3>Straight column (C)</h3><p>Camera, lens and objective screw together on one axis. The rails sit beside the column, so C is 44 mm shorter than A at about the same volume.</p></div>
   <div class="card"><h3>LED array, no moving light</h3><p>The array covers the whole travel, so the firmware lights only the LEDs above the objective. Brightfield, phase and darkfield are just different patterns.</p></div>
   <div class="card"><h3>8 mm guide layers</h3><p>MGN7 stainless guides keep each axis layer about 8 mm tall, and the stainless steel already suits a later move into the incubator.</p></div>
  </div>
@@ -209,9 +211,12 @@ const PARTS={
  wedge:["Z wedge","Hardened 1:4 wedge on a needle track, roller on the carrier"],
  flex:["Z flexure","Compound double parallelogram, 0.2 mm blades, ±1.5 mm"],
  carrier:["Objective carrier","Moves on the flexure; holds the RMS objective"],
- obj:["Objective","RMS thread, PLN2X or RMS10X, 45 mm parfocal"],
+ obj:["Objective 10X","RMS10X, NA 0.25, WD 10.6 mm, 45 mm parfocal"],
+ obj2:["Objective 2X","PLN2X, NA 0.06, WD 5.8 mm, 45 mm parfocal"],
+ turret:["Objective turret","2 positions 180° apart on a 58 mm disc, on the Z carrier; small stepper + spring ball detent for <10 µm repeat"],
+ pi:["Pi 5 + controller","Raspberry Pi 5 (HQ camera host) and the motion/LED board, on edge against the -x wall"],
  mirror:["Fold mirror","45° front-surface mirror, 25 mm (dichroic later)"],
- lens:["Tube lens","C-mount 50 mm f/2.8"],
+ lens:["Tube lens","Commonlands CIL536-F2.8 class: 50 mm, 2/3\", Ø30 × 40.5 mm, 64 g"],
  cam:["Camera","HQ camera, IMX477, 1.55 µm pixels"],
  bracket:["Optics bracket","7075 riser carrying mirror, lens cradle and Z module"],
  deck:["Plate deck","3 mm deck with SBS nest: two datum walls and a corner spring"],
@@ -226,7 +231,7 @@ const PARTS={
 const AX=[
  ["X","114 mm (112 imaging)","MGN7H ×2","Ø6 × 2 C5 ball screw, folded 1:1 belt","NEMA 8","10 µm full, 0.625 µm µstep","40 mm/s, 2 m/s²","2.6×"],
  ["Y","78 mm (76 imaging)","MGN7C ×2","Ø6 × 2 C5 ball screw, folded 1:1 belt","NEMA 8","10 µm full, 0.625 µm µstep","40 mm/s, 2 m/s²","3.1×"],
- ["Z","±1.5 mm","Flexure, no sliding parts","M3 × 0.5 lead screw + 1:4 wedge","NEMA 6","0.625 µm full, 0.039 µm µstep","2 mm/s","11×"]];
+ ["Z","±1 mm (gap 5–7 mm)","Flexure, no sliding parts","M3 × 0.5 lead screw + 1:4 wedge","NEMA 6","0.625 µm full, 0.039 µm µstep","2 mm/s","≥8×"]];
 const BOM=[
  ["xrail","X linear guides","HIWIN MGN7H stainless, rail ≈154 mm","2","8 mm tall layer; stainless"],
  ["yrail","Y linear guides","HIWIN MGN7C stainless, rail ≈113 mm","2","Short block keeps the X carriage 44 mm wide"],
@@ -236,15 +241,17 @@ const BOM=[
  ["xmotor","X and Y motors","NEMA 8 hybrid stepper, 1.8°, e.g. Nanotec ST2018M0804-A (3 Ncm, 0.8 A)","2","20 mm frame; 2.6× torque margin or more"],
  ["belt","Folded drives","GT2 2 mm pitch closed belt, 6 mm wide, 16T pulleys, slotted motor mount","2","Motor beside the screw, not behind it"],
  ["zmotor","Z motor","NEMA 6 stepper, e.g. Nanotec STA1418 (0.62 Ncm), M3 × 0.5 screw","1","14 mm frame; 11× torque margin"],
- ["flex","Z flexure","8 blades, 17-7PH or 301 full-hard, 0.2 × 10 × 18 mm, 7075 clamps","1 set","268 MPa at full stroke, frictionless"],
+ ["flex","Z flexure","8 blades, 17-7PH or 301 full-hard, 0.2 × 10 × 18 mm, 7075 clamps","1 set","179 MPa at ±1 mm, frictionless"],
+ ["turret","Objective turret","2-position, 58 mm disc on the Z carrier, 15 mm stepper + spring ball detent","1","Switch 2X/10X; detent gives <10 µm repeat"],
  ["wedge","Z wedge","Hardened steel 1:4 wedge, needle track, Ø4 roller follower","1","Flexure spring preloads it: no backlash"],
  ["sensor","Home sensors","Slot photo-interrupter with flag","3","One per axis; Z also has hard stops"],
  ["xcar","Carriages, base","7075-T6 plates (X 5 mm, Y 4 mm), base 5 mm 6061 or MIC-6","1 set","Layout A adds two rail risers"],
  ["deck","Plate deck","3 mm Al deck, SBS nest with datum walls and corner spring","1","Plate repeatable to the datum corner"],
- ["mirror","Fold mirror (B)","25 mm 45° front-surface mirror","1","Swap for a dichroic to add epi fluorescence"],
- ["obj","Objective","RMS thread PLN2X and/or RMS10X (your reference C)","1–2","45 mm parfocal"],
- ["lens","Tube lens","C-mount 50 mm f/2.8","1","Your reference C"],
- ["cam","Camera","HQ camera, IMX477, 1.55 µm pixels","1","Your reference C"],
+ ["obj2","Objective 2X","Olympus PLN2X (NA 0.06, WD 5.8 mm)","1","Whole 96-well in one frame"],
+ ["obj","Objective 10X","RMS10X (NA 0.25, WD 10.6 mm)","1","Cell detail"],
+ ["lens","Tube lens","Commonlands CIL536-F2.8 (2/3\", 50 mm, Ø30 × 40.5 mm, ≈$149); upgrade Fujinon CF50ZA-1S (1.1\") if 10X corners must be sharp","1","Full corner light, gap 5–7 mm, focus ring locked near infinity"],
+ ["cam","Camera","Raspberry Pi HQ camera, IMX477, C-mount","1","Sensor tilt ≤ 0.3°: screw-together C-mount, shim if needed"],
+ ["pi","Host + cable","Raspberry Pi 5 on the -x wall; CSI flat-flex service loop to the moving camera","1","Short ribbon, no extender; loop sized for 114 × 78 mm travel"],
  ["led","LED array","59 × 45 APA102-2020 class RGB LEDs, 2.5 mm pitch, on a black 4-layer PCB","1","Brightfield, phase and darkfield with no moving parts"],
  ["ledpcb","LED cover and supply","Black cover above the board; 5 V supply sized for about 5 A","1","Blocks room light; covers the worst-case darkfield ring"],
  ["pcb","Controller","MCU (e.g. STM32G4 or RP2040) + 3 × TMC5240 (ramp generator, 256 µsteps, encoder input), 24 V","1","Ramps run in the driver; current drops at standstill"],
@@ -257,8 +264,10 @@ const CHK=[
  ["Torque X / Y","5.7 / 4.9 mNm needed","Against 15 mNm usable at 1200 rpm (assumed, half of holding)"],
  ["Move time","0.245 s for a 9 mm well step","40 mm/s, 2 m/s² trapezoid"],
  ["96-well scan, 1 image/well","31 s, or 55 s with autofocus","50 ms settle, 30 ms exposure, 0.25 s focus per well"],
- ["Z flexure","268 MPa, 5.3 N/mm, 7.9 N at end of stroke","0.2 × 10 × 18 mm blades, E = 193 GPa"],
- ["Z drive","2.2 N push, 0.59 mNm","1:4 wedge, roller friction 1%, lead screw efficiency 0.3"],
+ ["Z flexure","179 MPa, 5.3 N/mm, 5.3 N at ±1 mm","0.2 × 10 × 18 mm blades, E = 193 GPa"],
+ ["Objective-to-lens gap","6 mm nominal, 5–7 mm across focus","V3 study: 10X mid-field Strehl falls 0.71 → 0.48 from 4.5 to 10.5 mm gap"],
+ ["Sensor alignment","Tilt ≤ 0.3°, depth of focus at the sensor ±23 µm","V3 study; lock the lens focus ring, focus with the objective"],
+ ["Z drive with turret","≤2.8 N push, ≤0.73 mNm (≥8× margin)","Turret + 2 objectives 180 g (assumed), 1:4 wedge"],
  ["XY accuracy","≈19 µm raw, ≈7 µm after a grid-slide map","C5 lead error, 2 K thermal, Abbe 20 arcsec × 60 mm"],
  ["LED geometry","0.0625 NA per LED; 10X field shifts the angle by 0.035 NA (14% of NA)","h = 40 mm, p = 2.5 mm; uniform across the 10X field"],
  ["10X sharpness, green","Rayleigh 1.28 µm; green pixels sample at 0.79 µm (full debayer 0.56 µm)","Just under 2 samples per resolution element on green; a monochrome IMX477 would remove that"],
@@ -273,10 +282,12 @@ const LEDT=[
  ["Brightfield, 10X","Disk σ 0.5: 13 LEDs, 5.2 mm radius","Best balance of edge sharpness and contrast for thin cells"],
  ["Phase (DPC), 10X","4 half-disks at σ 1: about 24 LEDs each, 10.3 mm radius","Top/bottom and left/right image pairs give phase contrast of unstained cells"],
  ["Darkfield, 10X","Annulus NA 0.28–0.40: 76 LEDs, 11.7–17.5 mm radius","All light outside the objective's NA 0.25"],
- ["2X overview","Brightfield disk 9.5 mm radius (45 LEDs); darkfield NA 0.08–0.15","Keeps the whole 11.3 × 8.5 mm field brightfield. DPC needs 10X: only the centre LED sits inside NA 0.06"],
+ ["2X overview","Brightfield disk 9.5 mm radius (45 LEDs); darkfield NA 0.08–0.15; DPC in tiles","Keeps the whole 11.3 × 8.5 mm field brightfield. The angle shifts across the field, so phase runs tile by tile"],
+ ["Meniscus and flat-field","Light a wider disk near the well edge; flat-field per session through a blank plate with medium","Refracted light still reaches the objective at the wall; removes the dark ring the V3 imager had"],
  ["Sync","Pattern changes only between frames, on the HQ camera's XVS pulse","No frame mixes two patterns"],
  ["Data","SPI from the controller, split into 4 chains","Whole-array update in about 5 ms instead of about 21 ms on one chain"],
- ["Board","4-layer PCB, black solder mask, black cover; 5 V supply sized for about 5 A","Stray light kills darkfield; worst case is the white darkfield ring (assumed 20 mA per colour die)"]];
+ ["Board","4-layer PCB, black solder mask, black cover; 5 V supply sized for about 5 A","Stray light kills darkfield; worst case is the white darkfield ring (assumed 20 mA per colour die)"],
+ ["Heat","Only lit LEDs draw power","A display backlight burns 8–15 W over its whole area (V3 study); this matters inside an incubator"]];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const AH=["Axis","Travel","Guide","Drive","Motor","Step","Speed, accel","Torque margin"];
@@ -308,11 +319,11 @@ const MAT={al:M(0xc9d1dc),alD:M(0x3a414d),rail:M(0x5d6672,{metalness:.7,roughnes
  lens:M(0x16181d,{roughness:.4}),obj:M(0x2b2f36,{metalness:.5,roughness:.35}),band:M(0xf2c200),mirror:M(0xe6edf7,{metalness:1,roughness:.08}),
  glass:M(0x9fb4d6,{transparent:true,opacity:.28}),plate:M(0xffffff,{transparent:true,opacity:.32,roughness:.2}),well:M(0x7f9bd6,{transparent:true,opacity:.55}),
  lid:M(0xfff1c8,{transparent:true,opacity:.45,emissive:0x5a4a10,emissiveIntensity:.25}),enc:M(0x9aa6bd,{transparent:true,opacity:.07,depthWrite:false}),
- wedge:M(0xb58b38,{metalness:.6,roughness:.35}),blade:M(0x8fa3c4,{metalness:.8,roughness:.3}),hl:M(0xff7a1a,{emissive:0xff7a1a,emissiveIntensity:.6}),
+ red:M(0xd93025),wedge:M(0xb58b38,{metalness:.6,roughness:.35}),blade:M(0x8fa3c4,{metalness:.8,roughness:.3}),hl:M(0xff7a1a,{emissive:0xff7a1a,emissiveIntensity:.6}),
  sensor:M(0x262a33),ledpcb:M(0x111317,{transparent:true,opacity:.55}),hood:M(0x1a1d23,{transparent:true,opacity:.16,depthWrite:false}),
  led:new THREE.MeshBasicMaterial({color:0xffffff})};
 const OFFC=new THREE.Color(0x30343c),LED={h:40,p:2.5,nx:59,ny:45},COLS={g:0x2bd46a,r:0xff3b30,w:0xffffff};
-const ILL={mode:"bf",col:"g",t:0,dpc:0};let ledKey="";
+const ILL={mode:"bf",col:"g",t:0,dpc:0};let ledKey="";const TUR={cur:0,target:0};
 const EDGE=new THREE.LineBasicMaterial({color:0x10131a,transparent:true,opacity:.28});
 function tag(o,k){o.userData.k=k;return o}
 function box(p,k,x,y,z,w,d,h,m,edge=true){const me=new THREE.Mesh(new THREE.BoxGeometry(w,d,h),m);me.position.set(x+w/2,y+d/2,z+h/2);if(edge)me.add(new THREE.LineSegments(new THREE.EdgesGeometry(me.geometry),EDGE));p.add(tag(me,k));return me}
@@ -347,8 +358,8 @@ function build(which){
  const fixed=new THREE.Group(),xg=new THREE.Group(),yg=new THREE.Group(),zg=new THREE.Group(),zh=new THREE.Group(),wg=new THREE.Group();
  root.add(fixed);fixed.add(xg);xg.add(yg);yg.add(zg);yg.add(zh);yg.add(wg);
  const B=which==="B",CC=which==="C";
- HX0=CC?51.25:26;HY0=CC?41:26;PCX=HX0+57;PCY=HY0+39;
- const EX=B?228:CC?192:166,EY=B?130:CC?156:144,zr=B?5:27; // X rail seat height
+ HX0=CC?51.25:26;HY0=CC?40.5:26;PCX=HX0+57;PCY=HY0+39;
+ const EX=B?228:CC?192:166,EY=B?130:CC?159:152,zr=B?5:27; // X rail seat height
  const zXc=zr+8,zYr=zXc+5,zYc=zYr+8,zTop=zYc+4,hx=HX0,hy=HY0;
  box(fixed,"base",0,0,0,EX,EY,5,MAT.al);
  let zSh,zS;
@@ -368,7 +379,7 @@ function build(which){
   // Y rail on the beam's +x face, head cantilevered beside it
   box(xg,"yrail",xb+6,8,54,4.8,EY-16,7,MAT.rail);
   box(yg,"yrail",xb+10.8,hy-11.25,49,3.2,22.5,17,MAT.rail);
-  box(yg,"ycar",hx-22,hy-18,28,4,36,50,MAT.al);
+  box(yg,"ycar",hx-22,hy-18,28,4,36,42,MAT.al);
   cyl(yg,"bracket",hx,hy,45,18,8,"z",MAT.alD);box(yg,"bracket",hx-18,hy-5,41,4,10,8,MAT.alD);
   // Y screw on top of the beam, motor hanging under the beam
   const scY=screw(xg,"yscrew","y",xb,(8+EY-17)/2,66,EY-25);
@@ -377,17 +388,14 @@ function build(which){
   motor(xg,"ymotor",xb-10,EY-52,30,20,30,"y");
   const pys=pulley(xg,"belt","y",xb,EY-20,66),pym=pulley(xg,"belt","y",xb,EY-20,40);belt(xg,"xz",EY-20,[xb,40],[xb,66],5);
   box(fixed,"sensor",4,18,45,6,8,8,MAT.sensor);box(xg,"sensor",xb-4,EY-26,63,8,6,6,MAT.sensor);
-  // straight optical column: camera near the floor, lens, objective
+  // straight optical column (V3 study stack): board back z 8, flange 30.5, lens front 71, shoulder 77
   box(yg,"cam",hx-19,hy-19,8,38,38,1.6,MAT.pcb);
-  cyl(yg,"cam",hx,hy,8+1.6+7.95,18,15.9,"z",MAT.alD);
-  cyl(yg,"lens",hx,hy,25.5+24.75,16,49.5,"z",MAT.lens);cyl(yg,"lens",hx,hy,28,16.4,2,"z",MAT.cap);
-  zSh=8+17.5+49.5+6.5;
-  box(yg,"bracket",hx-22,hy-22,zSh-6,44,44,3,MAT.alD);
-  // Z motor on the -x side above the beam, wedge pushes toward +x under the carrier arm
-  box(yg,"zmotor",hx-44,hy-7,zSh+2,20,14,14,MAT.motor);box(yg,"zmotor",hx-27,hy-7,zSh+2,3,14,14,MAT.cap);
-  cyl(yg,"zmotor",hx-19,hy,zSh+9,1.5,10,"x",MAT.steel);
-  wedgeMesh(wg,hx-22,hy+18,zSh+3,16,5,8);
-  box(zg,"carrier",hx-20,hy+16,zSh+9,10,8,4,MAT.alD);
+  cyl(yg,"cam",hx,hy,9.6+10.45,18,20.9,"z",MAT.alD);
+  cyl(yg,"lens",hx,hy,30.5+20.25,15,40.5,"z",MAT.lens);cyl(yg,"lens",hx,hy,33,15.4,2,"z",MAT.cap);
+  zSh=8+22.5+40.5+6;
+  box(yg,"bracket",hx-22,hy+18,zSh-36,40,18,3,MAT.alD);
+  // Pi 5 and controller board on edge against the -x wall (the camera never reaches x<32)
+  box(fixed,"pi",6,30,5,2,70,45,MAT.pcb);box(fixed,"pi",12,34,5,2,56,40,MAT.pcb);
   L={EX,EY,B,scX,scY,pxs,pxm,pys,pym,xg,yg,zg,zh,wg,wSign:1};
  }else{
  if(!B){box(fixed,"riser",4,2,5,EX-8,12,22,MAT.al);box(fixed,"riser",4,EY-14,5,EX-8,12,22,MAT.al)}
@@ -437,24 +445,40 @@ function build(which){
   L={EX,EY,B,ax,scX,scY,pxs,pxm,pys,pym,xg,yg,zg,zh,wg,wSign:-1};
  }else{
   box(yg,"cam",hx-19,hy-19,zTop,38,38,1.6,MAT.pcb);
-  cyl(yg,"cam",hx,hy,zTop+1.6+7.95,18,15.9,"z",MAT.alD);
-  cyl(yg,"lens",hx,hy,zTop+17.5+24.75,16,49.5,"z",MAT.lens);cyl(yg,"lens",hx,hy,zTop+20,16.4,2,"z",MAT.cap);
-  [[-21,-21],[17,-21],[-21,17],[17,17]].forEach(q=>box(yg,"bracket",hx+q[0],hy+q[1],zTop,4,4,67,MAT.alD));
-  zSh=zTop+17.5+49.5+6.5;
-  box(yg,"bracket",hx-22,hy-22,zTop+67,44,58,3,MAT.alD);
-  box(yg,"zmotor",hx-13,hy+24,zTop+70,26,14,14,MAT.motor);box(yg,"zmotor",hx+10,hy+24,zTop+70,3,14,14,MAT.cap);
-  wedgeMesh(wg,hx-14,hy+14,zTop+70,16,5,8);
-  box(zg,"carrier",hx-4,hy+12,zTop+76,8,10,4,MAT.alD);
-  L={EX,EY,B,scX,scY,pxs,pxm,pys,pym,xg,yg,zg,zh,wg,wSign:-1};
+  cyl(yg,"cam",hx,hy,zTop+1.6+10.45,18,20.9,"z",MAT.alD);
+  cyl(yg,"lens",hx,hy,zTop+22.5+20.25,15,40.5,"z",MAT.lens);cyl(yg,"lens",hx,hy,zTop+25,15.4,2,"z",MAT.cap);
+  zSh=zTop+22.5+40.5+6;
+  [[-21,-21],[17,-21],[-21,17],[17,17]].forEach(q=>box(yg,"bracket",hx+q[0],hy+q[1],zTop,4,4,zSh-32-zTop,MAT.alD));
+  box(yg,"bracket",hx-22,hy+18,zSh-36,40,18,3,MAT.alD);
+  L={EX,EY,B,scX,scY,pxs,pxm,pys,pym,xg,yg,zg,zh,wg,wSign:1};
  }
  }
  // Z flexure: fixed corner posts, two blade levels (move half), carrier tube + objective (move full)
+ let tg=null;
+ if(!B){
+ // Z module (v4): fixed posts around the lens top, two blade levels (move half), carrier tube + turret (move full)
+ const zl=zSh-6;
+ [[-22,-22],[18,-22],[-22,18],[18,18]].forEach(q=>box(yg,"flex",hx+q[0],hy+q[1],zl-26,4,4,24,MAT.alD));
+ [zl-24,zl-6].forEach(z=>{[-17,15].forEach(dy=>box(zh,"flex",hx-20,hy+dy,z,40,2,.4,MAT.blade,false))});
+ [-17,15].forEach(dy=>{box(zh,"flex",hx-22,hy+dy,zl-24,3,2,18.4,MAT.alD);box(zh,"flex",hx+19,hy+dy,zl-24,3,2,18.4,MAT.alD)});
+ cyl(zg,"carrier",hx,hy,zl-11.5,17.5,22,"z",MAT.glass);
+ // turret centre 15 mm off the optical axis: toward -x in C (over the beam), toward +y in A
+ const ox=CC?15:0,oy=CC?0:-15;
+ tg=new THREE.Group();tg.position.set(hx-ox,hy-oy,0);zg.add(tg);
+ cyl(tg,"turret",0,0,zSh-1.75,29,3.5,"z",MAT.alD);cyl(tg,"turret",0,0,zSh-5,4,6,"z",MAT.steel);
+ cyl(tg,"obj",ox,oy,zSh+17.2,10,34.4,"z",MAT.obj);cyl(tg,"obj",ox,oy,zSh+3,10.3,2.5,"z",MAT.band);cyl(tg,"obj",ox,oy,zSh+33.2,7,2.4,"z",MAT.cap);
+ cyl(tg,"obj2",-ox,-oy,zSh+19.6,10,39.2,"z",MAT.obj);cyl(tg,"obj2",-ox,-oy,zSh+3,10.3,2.5,"z",MAT.red);cyl(tg,"obj2",-ox,-oy,zSh+38,6,2.4,"z",MAT.cap);
+ // Z drive on the +y shelf: NEMA 6 along x, M3 screw, 1:4 wedge under the carrier arm
+ box(yg,"zmotor",hx-26,hy+22,zl-27,20,14,14,MAT.motor);box(yg,"zmotor",hx-9,hy+22,zl-27,3,14,14,MAT.cap);
+ cyl(yg,"zmotor",hx-2,hy+29,zl-20,1.5,8,"x",MAT.steel);
+ wedgeMesh(wg,hx+2,hy+25,zl-24,16,5,8);
+ box(zg,"carrier",hx+6,hy+17,zl-18,8,16,4,MAT.alD);cyl(zg,"carrier",hx+10,hy+29,zl-18.5,2,8,"y",MAT.steel);
+ }else{
  const zf=zSh-3;
  [[-22,-22],[18,-22],[-22,18],[18,18]].forEach(q=>box(yg,"flex",hx+q[0],hy+q[1],zf,4,4,24,MAT.alD));
- [zf+2,zf+20].forEach(z=>{[-17,15].forEach(dy=>box(zh,"flex",hx-20,hy+dy,z,40,2,.4,MAT.blade,false))});
- [-17,15].forEach(dy=>{box(zh,"flex",hx-22,hy+dy,zf+2,3,2,18.4,MAT.alD);box(zh,"flex",hx+19,hy+dy,zf+2,3,2,18.4,MAT.alD)});
- cyl(zg,"carrier",hx,hy,zf+12,14,22,"z",MAT.al);box(zg,"carrier",hx-14,hy-17,zf+12,28,34,3,MAT.al);
- cyl(zg,"obj",hx,hy,zSh+17.5,10,35,"z",MAT.obj);cyl(zg,"obj",hx,hy,zSh+20,10.3,2.5,"z",MAT.band);cyl(zg,"obj",hx,hy,zSh+34,7,3,"z",MAT.cap);
+ cyl(zg,"carrier",hx,hy,zf+12,14,22,"z",MAT.al);
+ cyl(zg,"obj",hx,hy,zSh+17.5,10,35,"z",MAT.obj);cyl(zg,"obj",hx,hy,zSh+20,10.3,2.5,"z",MAT.band);
+ }
  zS=zSh+45;
  // deck, plate, wells, lid, enclosure
  const zd=zS-3,px0=PCX-63.88,py0=PCY-42.74;
@@ -482,13 +506,13 @@ function build(which){
  [[0xe4002b,[1,0,0],"X"],[0x0f9d58,[0,1,0],"Y"],[0x1240e0,[0,0,1],"Z"]].forEach(([c,d,t])=>{const o=new THREE.Vector3(-14,-14,0),dir=new THREE.Vector3(...d);
   fixed.add(new THREE.ArrowHelper(dir,o,28,c,6,4));const cv=document.createElement("canvas");cv.width=cv.height=64;const g=cv.getContext("2d");g.fillStyle="#"+c.toString(16).padStart(6,"0");g.font="bold 44px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(t,32,34);
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),depthTest:false}));sp.scale.set(10,10,1);sp.position.copy(o.clone().add(dir.multiplyScalar(36)));fixed.add(sp)});
- Object.assign(L,{zS,zd,H,px0,py0,lid,enc,fov,ring,fixed,leds,ledPos,cone});ledKey="";
+ Object.assign(L,{zS,zd,H,px0,py0,lid,enc,fov,ring,fixed,leds,ledPos,cone,tg});if(tg)tg.rotation.z=TUR.cur;ledKey="";
  lid.visible=$("cLid").checked;enc.visible=$("cEnc").checked;
  drawWells();setFov();
  $("fEnv").textContent=`${EX} × ${EY} × ${Math.round(H)}`;
  $("fVol").textContent=(EX*EY*H/1e6).toFixed(1)+" L";
  $("fLay").textContent=B?"Layout B, folded":CC?"Layout C, straight":"Layout A, upright";
- $("layNote").textContent=B?"One 45° mirror under the objective; lens and camera lie flat. Shortest unit.":CC?"Camera, lens and objective in one straight column; rails beside it.":"Your reference stack upright on the stage, motors in a bay underneath. Smallest footprint.";
+ $("layNote").textContent=CC?"Straight column beside the rails: shortest unit, easiest alignment.":"Straight column stacked on the stage, motors in a bay underneath: smallest footprint, tallest.";
  setView(curView);
 }
 function wellList(){const F={6:[3,2,39.12,34.8],24:[6,4,19.3,15.6],96:[12,8,9,6.9],384:[24,16,4.5,3.7]}[fmt];const [c,r,p,d]=F,ox=(127.76-(c-1)*p)/2,oy=(85.48-(r-1)*p)/2,out=[];
@@ -505,9 +529,9 @@ function step(ax,dt){const s=S[ax],d=s.t-s.p;if(Math.abs(d)<1e-5&&Math.abs(s.v)<
  const np=s.p+s.v*dt;if(Math.sign(s.t-np)!==Math.sign(d)){s.p=s.t;s.v=0}else s.p=np}
 const idle=()=>["x","y","z"].every(a=>S[a].p===S[a].t&&S[a].v===0);
 let job=null;
-function go(x,y,z){if(x!=null)S.x.t=Math.max(0,Math.min(114,x));if(y!=null)S.y.t=Math.max(0,Math.min(78,y));if(z!=null)S.z.t=Math.max(-1.5,Math.min(1.5,z))}
+function go(x,y,z){if(x!=null)S.x.t=Math.max(0,Math.min(114,x));if(y!=null)S.y.t=Math.max(0,Math.min(78,y));if(z!=null)S.z.t=Math.max(-1,Math.min(1,z))}
 function seq(steps,label){job={steps,i:0,wait:0,label,n:steps.filter(s=>s.well).length,done:0};}
-function demo(ax){const T={x:[[4,null,null],[110,null,null],[57,null,null]],y:[[null,4,null],[null,74,null],[null,39,null]],z:[[null,null,-1.5],[null,null,1.5],[null,null,0]]}[ax];seq(T.map(t=>({to:t,dwell:.25})))}
+function demo(ax){const T={x:[[4,null,null],[110,null,null],[57,null,null]],y:[[null,4,null],[null,74,null],[null,39,null]],z:[[null,null,-1],[null,null,1],[null,null,0]]}[ax];seq(T.map(t=>({to:t,dwell:.25})))}
 function scan(){const {list}=wellList(),amp=objMag===10?.02:.15,st=[];simT=0;
  list.forEach(w=>{st.push({to:[w.x-HX0,w.y-HY0,null],well:w,dwell:.05});st.push({to:[null,null,amp],dwell:0});st.push({to:[null,null,-amp],dwell:0});st.push({to:[null,null,0],dwell:.03,shot:true})});
  st.push({to:[57,39,0],dwell:0});seq(st,"scan")}
@@ -527,7 +551,7 @@ function updateLeds(){const ox=HX0+S.x.p,oy=HY0+S.y.p,key=[ox.toFixed(1),oy.toFi
  L.ledPos.forEach((q,i)=>{const dx=q[0]-ox,dy=q[1]-oy,on=test(dx,dy,Math.hypot(dx,dy));if(on)n++;L.leds.setColorAt(i,on?c:OFFC)});
  L.leds.instanceColor.needsUpdate=true;L.cone.visible=n>0;L.cone.scale.set(Math.max(rc,.5),1,Math.max(rc,.5));L.cone.material.color.copy(c);$("rl").textContent=n}
 const ILLN={bf:{10:"σ 0.5 disk under the objective: sharp edges with good contrast.",2:"9.5 mm disk keeps the whole 2X field brightfield."},
- dpc:{10:"Four half-disks cycle; image pairs give phase contrast of unstained cells.",2:"Needs 10X: at 2X only the centre LED is inside NA 0.06, so nothing lights."},
+ dpc:{10:"Four half-disks cycle; image pairs give phase contrast of unstained cells.",2:"At 2X the light angle changes across the field, so DPC runs in tiles; not shown here."},
  df:{10:"Ring outside NA 0.25: only light scattered by cells reaches the camera.",2:"Ring at NA 0.08 to 0.15, outside the 2X objective's NA 0.06."},
  off:{10:"All LEDs off.",2:"All LEDs off."}};
 function illNote(){$("illNote").textContent=ILLN[ILL.mode][objMag]}
@@ -544,11 +568,11 @@ bindRange("sx","x");bindRange("sy","y");bindRange("sz","z");
 $("dx").onclick=()=>demo("x");$("dy").onclick=()=>demo("y");$("dz").onclick=()=>demo("z");
 $("scan").onclick=scan;$("home").onclick=()=>{job=null;go(0,0,0)};$("stop").onclick=()=>{job=null;["x","y","z"].forEach(a=>{S[a].t=S[a].p;S[a].v=0})};$("center").onclick=()=>{job=null;go(57,39,0)};
 $("fmt").onchange=e=>{fmt=+e.target.value;drawWells();L.ring.visible=false};
-$("obj").onchange=e=>{objMag=+e.target.value;setFov();illNote()};
+$("obj").onchange=e=>{objMag=+e.target.value;TUR.target=objMag===10?0:Math.PI;setFov();illNote()};
 $("zex").onchange=e=>{zex=+e.target.value};$("spd").onchange=e=>{speed=+e.target.value};
 $("cLid").onchange=e=>{L.lid.visible=e.target.checked};$("cEnc").onchange=e=>{L.enc.visible=e.target.checked};
-function setLayout(w){layout=w;["A","B","C"].forEach(k=>$("lay"+k).setAttribute("aria-pressed",w===k));build(w)}
-$("layA").onclick=()=>setLayout("A");$("layB").onclick=()=>setLayout("B");$("layC").onclick=()=>setLayout("C");
+function setLayout(w){layout=w;["A","C"].forEach(k=>$("lay"+k).setAttribute("aria-pressed",w===k));build(w)}
+$("layA").onclick=()=>setLayout("A");$("layC").onclick=()=>setLayout("C");
 
 // highlight
 let hlT=0,hlKeys=[];
@@ -576,6 +600,7 @@ function frame(now){const real=Math.min(.05,(now-last)/1000);last=now;const dt=r
  L.xg.position.x=S.x.p;L.yg.position.y=S.y.p;L.zg.position.z=S.z.p*zex;L.zh.position.z=S.z.p*zex/2;L.wg.position.x=L.wSign*4*S.z.p*zex;
  const ax=S.x.p/LEAD*2*Math.PI,ay=S.y.p/LEAD*2*Math.PI;
  L.scX.rotation.x=ax;L.pxs.rotation.x=ax;L.pxm.rotation.x=ax;L.scY.rotation.y=ay;L.pys.rotation.y=ay;L.pym.rotation.y=ay;
+ if(L.tg&&TUR.cur!==TUR.target){const st=Math.PI*real/.6;TUR.cur=Math.abs(TUR.target-TUR.cur)<=st?TUR.target:TUR.cur+Math.sign(TUR.target-TUR.cur)*st;L.tg.rotation.z=TUR.cur}
  if(ILL.mode==="dpc"){ILL.t+=real;if(ILL.t>.6){ILL.t=0;ILL.dpc=(ILL.dpc+1)%4}}
  updateLeds();
  if(flash>0){flash-=real;L.fov.material.color.setHex(0xffffff)}else L.fov.material.color.setHex(0xff7a1a);

@@ -4,20 +4,21 @@ A very compact, precision 3-axis XYZ stage for imaging SBS microplates from belo
 
 **Interactive 3D model:** open `index.html` in a browser (it loads three.js from jsDelivr). Drive X, Y and Z, run a serpentine plate scan, click a well to go there, and switch brightfield, phase (DPC) and darkfield LED patterns. The same page also has the axis, LED and parts tables.
 
-## At a glance
+## At a glance (v4)
 
-| | Layout C, straight (default) | Layout B, folded | Layout A, upright |
-|---|---|---|---|
-| Envelope incl. LED array (W × D × H) | 192 × 156 × 171 mm | 228 × 130 × 164 mm | 166 × 144 × 215 mm |
-| Volume | ≈ 5.1 L | ≈ 4.9 L | ≈ 5.1 L |
-| Optical path | Straight column (reference C); rails beside it, head cantilevered on an X beam | One 45° mirror in infinity space; lens and camera ride flat | Reference stack upright on the stage |
-| Pick it for | Easiest alignment, no mirror | Smallest box, lowest height | Smallest footprint |
+| | Layout C, straight (default) | Layout A, upright |
+|---|---|---|
+| Envelope incl. LED array (W × D × H) | 192 × 159 × 167 mm | 166 × 152 × 211 mm |
+| Volume | ≈ 5.1 L | ≈ 5.3 L |
+| Arrangement | Straight optical column beside the rails; head on an X beam | Straight column stacked on the XY stage |
 
-- **Optics (reference C):** RMS objective (PLN2X / RMS10X), C-mount 50 mm f/2.8 tube lens, Raspberry Pi HQ camera (IMX477). 10X: 0.56 µm/pixel, 2.26 × 1.70 mm field. 2X: 2.79 µm/pixel, 11.3 × 8.5 mm field.
+- **Optics:** RMS objectives (PLN2X / RMS10X) on a 2-position turret → 6 mm gap → industrial 2/3" 50 mm tube lens (Commonlands CIL536-F2.8 class) → Raspberry Pi HQ camera. Sample to camera board 114 mm, no mirror (Layout B was dropped: the objective-to-lens gap must stay 5–7 mm).
 - **X / Y:** 114 × 78 mm stroke (112 × 76 imaging), HIWIN MGN7 stainless guides, Ø6 × 2 mm C5 ball screws, NEMA 8 steppers on folded 1:1 GT2 belts. 0.625 µm per 1/16 microstep, 40 mm/s.
-- **Z:** ±1.5 mm, compound double-parallelogram flexure driven by a NEMA 6 stepper, M3 × 0.5 screw and 1:4 wedge. 0.039 µm per 1/16 microstep. Only the objective moves.
-- **LED array:** 59 × 45 RGB LEDs (APA102-2020 class), 2.5 mm pitch, 40 mm above the cells, lit LEDs driven fully on so the rolling-shutter camera sees no PWM bands. Green 525 nm by default.
-- **Controller:** MCU + 3 × TMC5240, 24 V; LED patterns change between frames on the HQ camera's XVS pulse.
+- **Z:** ±1 mm flexure focus (gap 5–7 mm), NEMA 6 + M3 screw + 1:4 wedge, 0.039 µm per 1/16 microstep, holds with power off.
+- **LED array:** 59 × 45 RGB LEDs (APA102-2020 class), 2.5 mm pitch, 40 mm above the cells; brightfield, phase (DPC) and darkfield patterns follow the objective.
+- **Host:** Raspberry Pi 5; motion via 3 × TMC5240.
+
+v4 folds in the IMAGER V3 optics study (industrial tube lens, gap rule, turret, sensor tilt ≤ 0.3°). Details in `docs/design.md`.
 
 ## Files
 
@@ -31,9 +32,7 @@ Run `python3 calc/sizing.py` to reproduce travel, envelope, motor torque, Z flex
 
 ## Open items
 
-- Confirm NEMA 8 torque at 1200 rpm / 24 V from the torque curve (2.6× margin assumes half of holding torque).
-- Check vignetting of the Layout B fold (objective-to-lens gap about 25 mm instead of 5 mm).
-- Layout C: the head is cantilevered on one Y rail (0.07 N·m static); consider MGN9 or two blocks on Y and check settle time.
-- Confirm the LED part's green wavelength and brightness; bench-check exposure times.
-- Z ±1.5 mm covers one plate family; 24 mm blades give about ±2.7 mm at the same stress.
+- Measure the PLN2X pupil position; bench-test the CIL536 (corner vs centre best focus).
+- Confirm NEMA 8 torque at 1200 rpm / 24 V; Layout C Y-rail stiffness and settle time.
+- Confirm the LED part's green wavelength and brightness; bench-check exposure and banding.
 - CAD in Onshape.

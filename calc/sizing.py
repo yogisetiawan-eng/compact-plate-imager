@@ -66,7 +66,7 @@ def xy_drive():
 def z_axis():
     print("== Z: compound parallelogram flexure + 1:4 wedge")
     e, t, l, w = 193e9, 0.20e-3, 18e-3, 10e-3
-    stroke = 3.0e-3
+    stroke = 2.0e-3   # +-1 mm keeps the objective-to-lens gap at 5-7 mm
     d_blade = stroke / 2 / 2
     sigma = 3 * e * t * d_blade / l ** 2
     kb = 12 * e * (w * t ** 3 / 12) / l ** 3
@@ -118,17 +118,17 @@ def led_array(h=40.0, p=2.5):
 
 
 def layouts():
-    print("== Layout envelopes incl. LED array")
+    print("== Layout envelopes incl. LED array (v4 optics: board-flange 22.5, lens 40.5, gap 6, objective 45)")
     tx, ty, wall = 114, 78, 4
-    optics_len = 17.5 + 49.5 + 6.5 + 45     # camera+mount, lens, gap at mid-Z, objective
-    led = 40 + 0.6 + 1.6 + 2.5               # LED faces 40 mm over sample + board + cover
-    a = (166, 144, 5 + 22 + 8 + 5 + 8 + 4 + optics_len + led)
-    b = (228, 130, 119.5 + led)
-    sample_c = 5 + 3 + optics_len            # camera board 3 mm above the 5 mm base
-    hx0 = wall + 22.5 / 2 + 36               # X beam end block + beam-to-axis offset
-    hy0 = max(wall + 18.5 + 18, 24 + 16 + 1)
-    c = (math.ceil(hx0 + tx + 22 + wall), math.ceil(max(hy0 + ty + 22 + wall, hy0 + ty + 18 + 18.5)), sample_c + led)
-    for name, (x, y, h) in (("A upright", a), ("B folded", b), ("C straight", c)):
+    optics_len = 22.5 + 40.5 + 6 + 45
+    led = 40 + 0.6 + 1.6 + 2.5
+    a = (166, 152, 5 + 22 + 8 + 5 + 8 + 4 + optics_len + led)      # turret toward +y adds 8 mm depth
+    sample_c = 5 + 3 + optics_len
+    hx0 = wall + 22.5 / 2 + 36
+    disc = 2 * 15 + 28
+    hy0 = max(wall + 18.5 + 18, 24 + 15 + 1, wall + disc / 2)
+    c = (math.ceil(hx0 + tx + 22 + wall), math.ceil(max(hy0 + ty + 36 + wall, hy0 + ty + 18 + 18.5)), sample_c + led)
+    for name, (x, y, h) in (("A upright", a), ("C straight", c)):
         print(f"{name:10s} {x:.0f} x {y:.0f} x {h:.1f} mm, {x * y * h / 1e6:.2f} L")
 
 

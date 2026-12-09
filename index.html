@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Compact Plate Imager</title>
+<meta name="claude:search" content="Interactive 3D model of a compact three-axis XYZ stage for imaging SBS microplates from below, with the plate fixed, the optics moving and a programmable LED array overhead. You can drive each axis, run demo moves and a serpentine well-plate scan, click a well to go there, switch brightfield, phase (DPC) and darkfield LED patterns, and switch between an upright and a folded optical layout. It looks like a CAD viewer beside an engineering datasheet, with axis, LED and parts tables.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an engineering datasheet you can drive
+   IDEA the stage's own CAD viewer pinned beside its spec sheet
+   PICTURE live 3D model of the XYZ stage, each axis moving with screws, belts, wedge and flexure
+   COLOUR white ground, ink black, cobalt #1240e0 title strip and travel, orange for the camera's field of view
+   TYPE Space Grotesk 600 for titles and figures, Inter for text
+   LAYOUT laptop: viewer 2/3 with controls column; phone: title, viewer, controls, then tables */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d12,#e9ecf5);--mut:light-dark(#545b6b,#a3abbf);--zone:light-dark(#eef2ff,#121831);--line:light-dark(#d5dbec,#273052);--co:#1240e0;--co2:light-dark(#1240e0,#7d9bff);--or:#ff7a1a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.fig-n{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.05}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,3vw)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.strip{background:var(--co);color:#fff}
+.strip .wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr);gap:20px;align-items:end;padding-block:22px 18px}
+.strip h1{font-size:clamp(30px,4vw,44px);margin:0}
+.strip p{margin:6px 0 0;color:#dfe6ff;font-size:15px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px 18px}
+.figs div{border-top:2px solid rgba(255,255,255,.5);padding-top:6px}
+.fig-n{font-size:clamp(20px,2.4vw,26px);white-space:nowrap}
+.figs small{display:block;color:#dfe6ff;font-size:13px}
+@media(max-width:800px){.strip .wrap{grid-template-columns:1fr}}
+</style>
+<header class="strip"><div class="wrap">
+ <div><h1>Compact Plate Imager</h1><p>3-axis XYZ stage for SBS plates. The plate stays still and the optics move underneath it.</p></div>
+ <div class="figs" id="figs">
+  <div><span class="fig-n" id="fEnv">228 × 130 × 141</span><small>Envelope, mm (W × D × H)</small></div>
+  <div><span class="fig-n" id="fVol">4.2 L</span><small id="fLay">Layout B, folded</small></div>
+  <div><span class="fig-n">112 × 76</span><small>Imaging travel, mm</small></div>
+  <div><span class="fig-n">0.625 µm</span><small>XY step (1/16 µstep)</small></div>
+  <div><span class="fig-n">0.04 µm</span><small>Z step (1/16 µstep)</small></div>
+  <div><span class="fig-n">59 × 45</span><small>LED array, 2.5 mm pitch</small></div>
+ </div>
+</div></header>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;padding-block:18px}
+.view{position:relative;background:var(--zone);border:1px solid var(--line);border-radius:6px;height:min(72vh,640px);min-height:380px;overflow:hidden}
+.view canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block;touch-action:none}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:15px}
+.tip{position:absolute;pointer-events:none;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 9px;font-size:13px;max-width:260px;display:none;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.tip b{display:block;font-weight:600}
+.vbar{position:absolute;left:10px;top:10px;display:flex;flex-wrap:wrap;gap:6px}
+.vbar button,.seg button,.btns button{font:500 14px Inter,sans-serif;min-height:36px;padding:0 12px;border-radius:4px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.vbar button:hover,.seg button:hover,.btns button:hover{border-color:var(--co2)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--co2);outline-offset:2px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg button[aria-pressed=true]{background:var(--co);color:#fff;border-color:var(--co)}
+.legend{position:absolute;right:10px;bottom:10px;font-size:13px;color:var(--mut);background:color-mix(in srgb,var(--bg) 80%,transparent);padding:4px 8px;border-radius:4px}
+.legend i{display:inline-block;width:12px;height:3px;vertical-align:middle;margin:0 4px 0 8px}
+.panel{display:flex;flex-direction:column;gap:14px}
+.card{border:1px solid var(--line);border-radius:6px;padding:12px 14px}
+.card h3{font-size:17px;margin:0 0 8px}
+.row{display:grid;grid-template-columns:22px minmax(0,1fr) 78px;align-items:center;gap:8px;margin:6px 0}
+.row b{font-family:"Space Grotesk";font-size:16px}
+.row output{font-variant-numeric:tabular-nums;text-align:right;font-size:14px;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--co);height:28px}
+.btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.btns .wide{grid-column:span 3;background:var(--co);color:#fff;border-color:var(--co);min-height:44px;font-weight:600}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;font-size:14px}
+.opts label{display:flex;flex-direction:column;gap:3px;color:var(--mut)}
+select{font:16px Inter,sans-serif;min-height:38px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);padding:0 6px}
+.chk{flex-direction:row!important;align-items:center;gap:8px!important;color:var(--ink)!important}
+.chk input{width:18px;height:18px;accent-color:var(--co)}
+.read{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:13px;color:var(--mut)}
+.read span{display:block;font:600 17px "Space Grotesk",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.prog{height:6px;background:var(--zone);border-radius:3px;overflow:hidden;margin-top:8px}
+.prog i{display:block;height:100%;width:0;background:var(--or)}
+@media(max-width:900px){.main{grid-template-columns:1fr}.view{height:62vh}}
+</style>
+<main class="wrap main">
+ <div class="view" id="view">
+  <div class="load" id="load">Loading the 3D model…</div>
+  <div class="vbar"><button data-v="iso">Iso</button><button data-v="front">Front</button><button data-v="side">Side</button><button data-v="top">Top</button></div>
+  <div class="tip" id="tip"></div>
+  <div class="legend"><i style="background:#1240e0"></i>objective travel<i style="background:#ff7a1a"></i>field of view<i style="background:#2bd46a"></i>LED light cone</div>
+ </div>
+ <aside class="panel">
+  <div class="card"><h3>Layout</h3>
+   <div class="seg"><button id="layB" aria-pressed="true">B · folded</button><button id="layA" aria-pressed="false">A · upright</button></div>
+  </div>
+  <div class="card"><h3>Jog each axis</h3>
+   <div class="row"><b>X</b><input id="sx" type="range" min="0" max="114" step="0.01" value="57" aria-label="X target, mm"><output id="ox">57.00 mm</output></div>
+   <div class="row"><b>Y</b><input id="sy" type="range" min="0" max="78" step="0.01" value="39" aria-label="Y target, mm"><output id="oy">39.00 mm</output></div>
+   <div class="row"><b>Z</b><input id="sz" type="range" min="-1.5" max="1.5" step="0.001" value="0" aria-label="Z target, mm"><output id="oz">0 µm</output></div>
+   <div class="btns"><button id="dx">Demo X</button><button id="dy">Demo Y</button><button id="dz">Demo Z</button><button id="scan" class="wide">Scan plate</button><button id="home">Home</button><button id="stop">Stop</button><button id="center">Centre</button></div>
+  </div>
+  <div class="card"><h3>Live readout</h3>
+   <div class="read">
+    <div>X<span id="rx">57.000</span></div><div>Y<span id="ry">39.000</span></div><div>Z µm<span id="rz">0.0</span></div>
+    <div>Speed mm/s<span id="rv">0.0</span></div><div>Motor rpm<span id="rr">0</span></div><div>Well<span id="rw">–</span></div>
+    <div>LEDs lit<span id="rl">13</span></div><div>Wedge mm<span id="rwg">0.00</span></div><div>Sim time<span id="rt">0.0 s</span></div>
+   </div>
+   <div class="prog"><i id="pg"></i></div>
+  </div>
+  <div class="card"><h3>LED illumination</h3>
+   <div class="opts">
+    <label>Pattern<select id="ill"><option value="bf">Brightfield</option><option value="dpc">Phase (DPC)</option><option value="df">Darkfield</option><option value="off">Off</option></select></label>
+    <label>Colour<select id="col"><option value="g">Green 525 nm</option><option value="r">Red 630 nm</option><option value="w">White</option></select></label>
+   </div>
+   <p id="illNote" style="font-size:13px;color:var(--mut);margin:8px 0 0">σ 0.5 disk under the objective: sharp edges with good contrast.</p>
+  </div>
+  <div class="card"><h3>View and plate</h3>
+   <div class="opts">
+    <label>Plate<select id="fmt"><option value="96">96-well</option><option value="384">384-well</option><option value="24">24-well</option><option value="6">6-well</option></select></label>
+    <label>Objective<select id="obj"><option value="10">RMS10X</option><option value="2">PLN2X</option></select></label>
+    <label>Z shown ×<select id="zex"><option>1</option><option selected>3</option><option>6</option></select></label>
+    <label>Sim speed<select id="spd"><option value="0.25">0.25×</option><option value="1" selected>1×</option><option value="4">4×</option></select></label>
+    <label class="chk"><input id="cLid" type="checkbox" checked>LED board</label>
+    <label class="chk"><input id="cEnc" type="checkbox" checked>Enclosure</label>
+   </div>
+   <p style="font-size:13px;color:var(--mut);margin:8px 0 0">Click a well to drive there. Hover a part for its name. Drag to orbit, scroll to zoom.</p>
+  </div>
+ </aside>
+</main>
+
+<style>
+.band{padding-block:clamp(22px,3vw,40px);border-top:1px solid var(--line)}
+.band h2{font-size:clamp(24px,2.6vw,32px);margin:0 0 6px}
+.lead{color:var(--mut);max-width:70ch;margin:0 0 16px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:14px}
+.cols .card p{margin:0;font-size:15px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;background:var(--zone)}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tbody tr[data-k]{cursor:pointer}
+tbody tr[data-k]:hover{background:var(--zone)}
+.note{font-size:13px;color:var(--mut);margin-top:8px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mut);text-align:left}}
+</style>
+<section class="band"><div class="wrap">
+ <h2>Why it is this small</h2>
+ <p class="lead">Five choices set the size. The two layouts use the same X, Y and Z modules; only the optical path and the motor bay differ.</p>
+ <div class="cols">
+  <div class="card"><h3>Plate fixed, optics fly</h3><p>Only travel plus the 44 mm head adds to the plate footprint, about 40% less area than moving the plate over fixed optics. The medium never sloshes.</p></div>
+  <div class="card"><h3>Folded screw drives</h3><p>Each NEMA 8 motor sits beside its Ø6 ball screw on a 1:1 GT2 belt, so no motor sticks out past the screw end.</p></div>
+  <div class="card"><h3>Flexure Z with a wedge</h3><p>Only the objective moves (the gap to the tube lens is in infinity space). Blades have no friction or backlash, and the 1:4 wedge gives 0.04 µm per microstep.</p></div>
+  <div class="card"><h3>One fold mirror (B)</h3><p>Lens and camera ride flat, so B is about 50 mm shorter than A. Motors and the controller board sit in the free space under the tail.</p></div>
+  <div class="card"><h3>LED array, no moving light</h3><p>The array covers the whole travel, so the firmware lights only the LEDs above the objective. Brightfield, phase and darkfield are just different patterns.</p></div>
+  <div class="card"><h3>8 mm guide layers</h3><p>MGN7 stainless guides keep each axis layer about 8 mm tall, and the stainless steel already suits a later move into the incubator.</p></div>
+ </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <h2>Axis specifications</h2>
+ <p class="lead">Steps assume 200 full steps per turn and 1/16 microstepping; the driver interpolates to 256 for smooth, quiet motion.</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>Axis</th><th>Travel</th><th>Guide</th><th>Drive</th><th>Motor</th><th>Step</th><th>Speed, accel</th><th>Torque margin</th></tr></thead><tbody id="axT"></tbody></table></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <h2>LED array specification</h2>
+ <p class="lead">Set for sharp, high-contrast images of unstained cells with the HQ camera's IMX477 colour, rolling-shutter sensor. Pick a pattern in the panel above to see each one lit.</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>Parameter</th><th>Value</th><th>Why</th></tr></thead><tbody id="ledT"></tbody></table></div>
+ <p class="note">Well menisci bend oblique light, so phase and darkfield images can show shading near the well wall in 96- and 384-well plates; brightfield is least affected. Use an anti-fog plate lid, since condensation scatters light into darkfield.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <h2>Components</h2>
+ <p class="lead">Part numbers are examples to start sourcing from; anything with the same envelope works. Click a row to light that part up in the model.</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>Item</th><th>Part or spec</th><th>Qty</th><th>Why</th></tr></thead><tbody id="bom"></tbody></table></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <h2>Sizing check</h2>
+ <p class="lead">From the sizing calculation run for this design; inputs marked "assumed" need confirming against the real parts.</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>Check</th><th>Result</th><th>Basis</th></tr></thead><tbody id="chk"></tbody></table></div>
+ <p class="note">Well pitches for 96, 384 and 1536 plates follow ANSI/SLAS 4; 6 to 48-well dimensions are typical values. Z stroke ±1.5 mm covers one plate family; for mixed plate types lengthen the blades to 24 mm, which gives about ±2.7 mm at the same stress.</p>
+ <p class="note">Sources: <a href="https://www.misumi-ec.com/">MISUMI C5 Ø6 ball screws</a> · <a href="https://nanotec.com/eu/en/products/440-st2018m0804-a">Nanotec ST2018M0804-A</a> · <a href="https://www.analog.com/TMC5240">ADI TMC5240</a> · <a href="https://renishaw.com/en/atom-dx-incremental-encoder-system-with-rtlf-linear-scale--42873">Renishaw ATOM DX</a> · <a href="https://www.slas.org/">ANSI/SLAS microplate standards</a></p>
+</div></section>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const PARTS={
+ base:["Base plate","6061 or MIC-6 cast plate, 5 mm, rail seats machined flat"],
+ riser:["Rail risers","Layout A: lift the X rails over the 22 mm drive bay"],
+ xrail:["X guides","HIWIN MGN7H stainless, 2 rails, 1 block each"],
+ xcar:["X carriage","7075-T6 plate, 5 mm"],
+ yrail:["Y guides","HIWIN MGN7C stainless, 2 rails on the X carriage"],
+ ycar:["Y carriage","7075-T6 plate, 4 mm"],
+ xscrew:["X ball screw","Ø6 × 2 mm lead, C5, preloaded nut"],
+ yscrew:["Y ball screw","Ø6 × 2 mm lead, C5, preloaded nut"],
+ support:["Screw supports","Paired miniature bearings fixed end, MR bearing floating end"],
+ xmotor:["X motor","NEMA 8 stepper, 1.8°, e.g. Nanotec ST2018M0804-A"],
+ ymotor:["Y motor","NEMA 8 stepper, rides with the X carriage"],
+ belt:["Folded belt drive","GT2 2 mm pitch, 6 mm wide, 16T:16T"],
+ zmotor:["Z motor","NEMA 6 stepper with M3 × 0.5 lead screw"],
+ wedge:["Z wedge","Hardened 1:4 wedge on a needle track, roller on the carrier"],
+ flex:["Z flexure","Compound double parallelogram, 0.2 mm blades, ±1.5 mm"],
+ carrier:["Objective carrier","Moves on the flexure; holds the RMS objective"],
+ obj:["Objective","RMS thread, PLN2X or RMS10X, 45 mm parfocal"],
+ mirror:["Fold mirror","45° front-surface mirror, 25 mm (dichroic later)"],
+ lens:["Tube lens","C-mount 50 mm f/2.8"],
+ cam:["Camera","HQ camera, IMX477, 1.55 µm pixels"],
+ bracket:["Optics bracket","7075 riser carrying mirror, lens cradle and Z module"],
+ deck:["Plate deck","3 mm deck with SBS nest: two datum walls and a corner spring"],
+ plate:["SBS microplate","127.76 × 85.48 mm footprint"],
+ lid:["LED array","2,655 RGB LEDs at 2.5 mm pitch, 40 mm above the cells"],
+ led:["LED array","APA102-2020 class RGB LEDs, 2.5 mm pitch, lit pattern follows the objective"],
+ ledpcb:["LED board","4-layer black PCB with black cover, 145 × 110 mm active area"],
+ pcb:["Controller board","MCU + 3 × TMC5240 drivers, 24 V, USB"],
+ sensor:["Home sensor","Slot photo-interrupter, one per axis"],
+ enc:["Enclosure","1.5 mm aluminium shell"]};
+
+const AX=[
+ ["X","114 mm (112 imaging)","MGN7H ×2","Ø6 × 2 C5 ball screw, folded 1:1 belt","NEMA 8","10 µm full, 0.625 µm µstep","40 mm/s, 2 m/s²","2.6×"],
+ ["Y","78 mm (76 imaging)","MGN7C ×2","Ø6 × 2 C5 ball screw, folded 1:1 belt","NEMA 8","10 µm full, 0.625 µm µstep","40 mm/s, 2 m/s²","3.1×"],
+ ["Z","±1.5 mm","Flexure, no sliding parts","M3 × 0.5 lead screw + 1:4 wedge","NEMA 6","0.625 µm full, 0.039 µm µstep","2 mm/s","11×"]];
+const BOM=[
+ ["xrail","X linear guides","HIWIN MGN7H stainless, rail ≈154 mm","2","8 mm tall layer; stainless"],
+ ["yrail","Y linear guides","HIWIN MGN7C stainless, rail ≈113 mm","2","Short block keeps the X carriage 44 mm wide"],
+ ["xscrew","X ball screw","Ø6 × 2 mm lead, C5, preloaded nut, ≈165 mm","1","2 mm lead gives 40 mm/s at 1200 rpm"],
+ ["yscrew","Y ball screw","Ø6 × 2 mm lead, C5, preloaded nut, ≈116 mm","1","Same as X, one spare part type"],
+ ["support","Screw supports","Fixed: paired miniature angular bearings. Floating: MR bearing","2 sets","Axial stiffness at the fixed end only"],
+ ["xmotor","X and Y motors","NEMA 8 hybrid stepper, 1.8°, e.g. Nanotec ST2018M0804-A (3 Ncm, 0.8 A)","2","20 mm frame; 2.6× torque margin or more"],
+ ["belt","Folded drives","GT2 2 mm pitch closed belt, 6 mm wide, 16T pulleys, slotted motor mount","2","Motor beside the screw, not behind it"],
+ ["zmotor","Z motor","NEMA 6 stepper, e.g. Nanotec STA1418 (0.62 Ncm), M3 × 0.5 screw","1","14 mm frame; 11× torque margin"],
+ ["flex","Z flexure","8 blades, 17-7PH or 301 full-hard, 0.2 × 10 × 18 mm, 7075 clamps","1 set","268 MPa at full stroke, frictionless"],
+ ["wedge","Z wedge","Hardened steel 1:4 wedge, needle track, Ø4 roller follower","1","Flexure spring preloads it: no backlash"],
+ ["sensor","Home sensors","Slot photo-interrupter with flag","3","One per axis; Z also has hard stops"],
+ ["xcar","Carriages, base","7075-T6 plates (X 5 mm, Y 4 mm), base 5 mm 6061 or MIC-6","1 set","Layout A adds two rail risers"],
+ ["deck","Plate deck","3 mm Al deck, SBS nest with datum walls and corner spring","1","Plate repeatable to the datum corner"],
+ ["mirror","Fold mirror (B)","25 mm 45° front-surface mirror","1","Swap for a dichroic to add epi fluorescence"],
+ ["obj","Objective","RMS thread PLN2X and/or RMS10X (your reference C)","1–2","45 mm parfocal"],
+ ["lens","Tube lens","C-mount 50 mm f/2.8","1","Your reference C"],
+ ["cam","Camera","HQ camera, IMX477, 1.55 µm pixels","1","Your reference C"],
+ ["led","LED array","59 × 45 APA102-2020 class RGB LEDs, 2.5 mm pitch, on a black 4-layer PCB","1","Brightfield, phase and darkfield with no moving parts"],
+ ["ledpcb","LED cover and supply","Black cover above the board; 5 V supply sized for about 5 A","1","Blocks room light; covers the worst-case darkfield ring"],
+ ["pcb","Controller","MCU (e.g. STM32G4 or RP2040) + 3 × TMC5240 (ramp generator, 256 µsteps, encoder input), 24 V","1","Ramps run in the driver; current drops at standstill"],
+ ["xcar","Option: closed loop","Renishaw ATOM DX readheads on X and Y (20.5 × 12.7 × 10.85 mm)","2","Accuracy without a calibration map"],
+ ["xmotor","Option: piezo drives","Piezo LEGS linear motors in place of steppers","3","Zero holding power, but slower and costlier"]];
+const CHK=[
+ ["Full-well coverage, 6 to 1536 wells","110.8 × 74.7 mm needed","10X field 2.26 × 1.70 mm; 112 × 76 chosen"],
+ ["10X sampling","0.56 µm/pixel, field 2.26 × 1.70 mm","M = 50/18 = 2.78×; Nyquist met for NA 0.25"],
+ ["2X sampling","2.79 µm/pixel, field 11.3 × 8.5 mm","M = 0.56×; just under Nyquist for NA 0.06"],
+ ["Torque X / Y","5.7 / 4.9 mNm needed","Against 15 mNm usable at 1200 rpm (assumed, half of holding)"],
+ ["Move time","0.245 s for a 9 mm well step","40 mm/s, 2 m/s² trapezoid"],
+ ["96-well scan, 1 image/well","31 s, or 55 s with autofocus","50 ms settle, 30 ms exposure, 0.25 s focus per well"],
+ ["Z flexure","268 MPa, 5.3 N/mm, 7.9 N at end of stroke","0.2 × 10 × 18 mm blades, E = 193 GPa"],
+ ["Z drive","2.2 N push, 0.59 mNm","1:4 wedge, roller friction 1%, lead screw efficiency 0.3"],
+ ["XY accuracy","≈19 µm raw, ≈7 µm after a grid-slide map","C5 lead error, 2 K thermal, Abbe 20 arcsec × 60 mm"],
+ ["LED geometry","0.0625 NA per LED; 10X field shifts the angle by 0.035 NA (14% of NA)","h = 40 mm, p = 2.5 mm; uniform across the 10X field"],
+ ["10X sharpness, green","Rayleigh 1.28 µm; green pixels sample at 0.79 µm (full debayer 0.56 µm)","Just under 2 samples per resolution element on green; a monochrome IMX477 would remove that"],
+ ["Flicker at 2 ms exposure","APA102 fully on: none. APA102 at 19.2 kHz PWM: ≤3%. WS2812 (430 Hz): avoid","Rolling shutter turns PWM into bands"],
+ ["XY repeatability","≈1.9 µm (root sum square)","Microstep, preloaded nut and belt, home sensor (assumed values)"]];
+const LEDT=[
+ ["Array","59 × 45 = 2,655 RGB LEDs, 2.5 mm pitch, 145 × 110 mm, centred on the travel","Covers every objective position plus a darkfield ring out to NA 0.40"],
+ ["Height","LED faces 40 mm above the well bottom","One LED step = 0.0625 NA; leaves about 28 mm over the plate for its lid"],
+ ["LED type","APA102-2020 class, lit LEDs driven fully on (colour 255, global brightness 31)","No PWM during the exposure, so no rolling-shutter bands. Set brightness with exposure time and the number of LEDs lit"],
+ ["If dimming is needed","SK9822 class (global brightness set by current)","Dims without the slow 580 Hz PWM that the APA102 uses below full global brightness"],
+ ["Colour","Green ~525 nm default; red ~630 nm for long time-lapse; white for colour checks","Green: half the Bayer pixels see it, and achromat objectives are sharpest there. Red is gentler on cells"],
+ ["Brightfield, 10X","Disk σ 0.5: 13 LEDs, 5.2 mm radius","Best balance of edge sharpness and contrast for thin cells"],
+ ["Phase (DPC), 10X","4 half-disks at σ 1: about 24 LEDs each, 10.3 mm radius","Top/bottom and left/right image pairs give phase contrast of unstained cells"],
+ ["Darkfield, 10X","Annulus NA 0.28–0.40: 76 LEDs, 11.7–17.5 mm radius","All light outside the objective's NA 0.25"],
+ ["2X overview","Brightfield disk 9.5 mm radius (45 LEDs); darkfield NA 0.08–0.15","Keeps the whole 11.3 × 8.5 mm field brightfield. DPC needs 10X: only the centre LED sits inside NA 0.06"],
+ ["Sync","Pattern changes only between frames, on the HQ camera's XVS pulse","No frame mixes two patterns"],
+ ["Data","SPI from the controller, split into 4 chains","Whole-array update in about 5 ms instead of about 21 ms on one chain"],
+ ["Board","4-layer PCB, black solder mask, black cover; 5 V supply sized for about 5 A","Stray light kills darkfield; worst case is the white darkfield ring (assumed 20 mA per colour die)"]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const AH=["Axis","Travel","Guide","Drive","Motor","Step","Speed, accel","Torque margin"];
+$("axT").innerHTML=AX.map(r=>"<tr>"+r.map((c,i)=>`<td data-l="${AH[i]}">${esc(c)}</td>`).join("")+"</tr>").join("");
+$("bom").innerHTML=BOM.map(r=>`<tr data-k="${r[0]}"><td data-l="Item"><b>${esc(r[1])}</b></td><td data-l="Part">${esc(r[2])}</td><td data-l="Qty" class="n">${esc(r[3])}</td><td data-l="Why">${esc(r[4])}</td></tr>`).join("");
+$("ledT").innerHTML=LEDT.map(r=>`<tr><td data-l="Parameter"><b>${esc(r[0])}</b></td><td data-l="Value">${esc(r[1])}</td><td data-l="Why">${esc(r[2])}</td></tr>`).join("");
+$("chk").innerHTML=CHK.map(r=>`<tr><td data-l="Check">${esc(r[0])}</td><td data-l="Result">${esc(r[1])}</td><td data-l="Basis">${esc(r[2])}</td></tr>`).join("");
+
+if(!window.THREE){$("load").textContent="The 3D library could not load. The tables below still apply.";}
+else{
+const view=$("view"),tip=$("tip");
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+view.prepend(renderer.domElement);$("load").remove();
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(32,1,2,6000);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.dampingFactor=.08;
+scene.add(new THREE.HemisphereLight(0xffffff,0x7d8799,.95));
+const sun=new THREE.DirectionalLight(0xffffff,.75);sun.position.set(300,500,350);scene.add(sun);
+const fill=new THREE.DirectionalLight(0xffffff,.25);fill.position.set(-300,150,-200);scene.add(fill);
+function bg(){const dark=document.documentElement.dataset.theme==="dark"||(!document.documentElement.dataset.theme&&matchMedia("(prefers-color-scheme: dark)").matches);scene.background=new THREE.Color(dark?0x0f1530:0xeef2ff);}
+bg();new MutationObserver(bg).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",bg);
+
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,metalness:.25,roughness:.55},o));
+const MAT={al:M(0xc9d1dc),alD:M(0x3a414d),rail:M(0x5d6672,{metalness:.7,roughness:.35}),steel:M(0x9aa2ad,{metalness:.85,roughness:.3}),
+ motor:M(0x1d2026,{roughness:.65}),cap:M(0xb8bec7,{metalness:.6,roughness:.35}),belt:M(0x232323,{roughness:.9}),pcb:M(0x1e7a3c),
+ lens:M(0x16181d,{roughness:.4}),obj:M(0x2b2f36,{metalness:.5,roughness:.35}),band:M(0xf2c200),mirror:M(0xe6edf7,{metalness:1,roughness:.08}),
+ glass:M(0x9fb4d6,{transparent:true,opacity:.28}),plate:M(0xffffff,{transparent:true,opacity:.32,roughness:.2}),well:M(0x7f9bd6,{transparent:true,opacity:.55}),
+ lid:M(0xfff1c8,{transparent:true,opacity:.45,emissive:0x5a4a10,emissiveIntensity:.25}),enc:M(0x9aa6bd,{transparent:true,opacity:.07,depthWrite:false}),
+ wedge:M(0xb58b38,{metalness:.6,roughness:.35}),blade:M(0x8fa3c4,{metalness:.8,roughness:.3}),hl:M(0xff7a1a,{emissive:0xff7a1a,emissiveIntensity:.6}),
+ sensor:M(0x262a33),ledpcb:M(0x111317,{transparent:true,opacity:.55}),hood:M(0x1a1d23,{transparent:true,opacity:.16,depthWrite:false}),
+ led:new THREE.MeshBasicMaterial({color:0xffffff})};
+const OFFC=new THREE.Color(0x30343c),LED={h:40,p:2.5,nx:59,ny:45},COLS={g:0x2bd46a,r:0xff3b30,w:0xffffff};
+const ILL={mode:"bf",col:"g",t:0,dpc:0};let ledKey="";
+const EDGE=new THREE.LineBasicMaterial({color:0x10131a,transparent:true,opacity:.28});
+function tag(o,k){o.userData.k=k;return o}
+function box(p,k,x,y,z,w,d,h,m,edge=true){const me=new THREE.Mesh(new THREE.BoxGeometry(w,d,h),m);me.position.set(x+w/2,y+d/2,z+h/2);if(edge)me.add(new THREE.LineSegments(new THREE.EdgesGeometry(me.geometry),EDGE));p.add(tag(me,k));return me}
+function cyl(p,k,cx,cy,cz,r,len,axis,m,seg=32){const me=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,seg),m);if(axis==="x")me.rotation.z=Math.PI/2;if(axis==="z")me.rotation.x=Math.PI/2;me.position.set(cx,cy,cz);me.add(new THREE.LineSegments(new THREE.EdgesGeometry(me.geometry,30),EDGE));p.add(tag(me,k));return me}
+// spinning screw or pulley group about an axis
+function spinner(p,axis,cx,cy,cz){const g=new THREE.Group();g.position.set(cx,cy,cz);g.userData.axis=axis;p.add(g);return g}
+function screw(p,k,axis,cx,cy,cz,len){const g=spinner(p,axis,cx,cy,cz);cyl(g,k,0,0,0,3,len,axis,MAT.steel,24);
+ const s=axis==="x"?[len,.9,.9]:[.9,len,.9];box(g,k,-s[0]/2,-s[1]/2,2.6,s[0],s[1],.9,MAT.band,false);return g}
+function pulley(p,k,axis,cx,cy,cz,r=5){const g=spinner(p,axis,cx,cy,cz);cyl(g,k,0,0,0,r,6,axis,MAT.alD,28);
+ const s=axis==="x"?[6.4,.8,r*1.8]:[.8,6.4,r*1.8];box(g,k,-s[0]/2,-s[1]/2,-s[2]/2,s[0],s[1],s[2],MAT.band,false);return g}
+function motor(p,k,x,y,z,size,len,axis){ // body along axis from (x,y,z) min corner
+ const w=axis==="x"?[len,size,size]:[size,len,size];box(p,k,x,y,z,w[0],w[1],w[2],MAT.motor);
+ const c=axis==="x"?[3,size,size]:[size,3,size];box(p,k,x,y,z,c[0],c[1],c[2],MAT.cap);
+ const c2=axis==="x"?[x+len-3,y,z]:[x,y+len-3,z];box(p,k,c2[0],c2[1],c2[2],c[0],c[1],c[2],MAT.cap)}
+function belt(p,plane,fix,a,b,r){ // a,b = [u,v] centres in plane; fix = constant coord
+ const du=b[0]-a[0],dv=b[1]-a[1],L=Math.hypot(du,dv),ux=du/L,uy=dv/L,nx=-uy,ny=ux,pts=[];
+ const th0=Math.atan2(ny,nx);for(let i=0;i<=16;i++){const t=th0-Math.PI*i/16;pts.push([b[0]+r*Math.cos(t),b[1]+r*Math.sin(t)])}
+ for(let i=0;i<=16;i++){const t=th0+Math.PI-Math.PI*i/16;pts.push([a[0]+r*Math.cos(t),a[1]+r*Math.sin(t)])}
+ const v=pts.map(q=>plane==="yz"?new THREE.Vector3(fix,q[0],q[1]):new THREE.Vector3(q[0],fix,q[1]));
+ const me=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(v,true),120,.7,6,true),MAT.belt);p.add(tag(me,"belt"));return me}
+function wedgeMesh(p,x,y,z,len,h,w){const s=new THREE.Shape();s.moveTo(0,0);s.lineTo(len,0);s.lineTo(len,h);s.lineTo(0,h*.25);s.lineTo(0,0);
+ const g=new THREE.ExtrudeGeometry(s,{depth:w,bevelEnabled:false});const me=new THREE.Mesh(g,MAT.wedge);me.rotation.x=Math.PI/2;me.position.set(x,y+w,z);
+ me.add(new THREE.LineSegments(new THREE.EdgesGeometry(g),EDGE));p.add(tag(me,"wedge"));return me}
+
+const S={x:{p:57,v:0,t:57,vm:40,a:2000},y:{p:39,v:0,t:39,vm:40,a:2000},z:{p:0,v:0,t:0,vm:2,a:50}};
+const LEAD=2,HX0=26,HY0=26,PCX=83,PCY=65;
+let L=null,root=null,layout="B",fmt=96,objMag=10,zex=3,speed=1,simT=0;
+
+function build(which){
+ if(root){scene.remove(root);root.traverse(o=>{if(o.geometry)o.geometry.dispose()})}
+ root=new THREE.Group();root.rotation.x=-Math.PI/2;scene.add(root);
+ const fixed=new THREE.Group(),xg=new THREE.Group(),yg=new THREE.Group(),zg=new THREE.Group(),zh=new THREE.Group(),wg=new THREE.Group();
+ root.add(fixed);fixed.add(xg);xg.add(yg);yg.add(zg);yg.add(zh);yg.add(wg);
+ const B=which==="B",EX=B?228:166,EY=B?130:144,zr=B?5:27; // X rail seat height
+ const zXc=zr+8,zYr=zXc+5,zYc=zYr+8,zTop=zYc+4,hx=HX0,hy=HY0;
+ box(fixed,"base",0,0,0,EX,EY,5,MAT.al);
+ if(!B){box(fixed,"riser",4,2,5,EX-8,12,22,MAT.al);box(fixed,"riser",4,EY-14,5,EX-8,12,22,MAT.al)}
+ const ry=[8,EY-8];
+ ry.forEach(c=>box(fixed,"xrail",6,c-3.5,zr,154,7,4.8,MAT.rail));
+ ry.forEach(c=>box(xg,"xrail",hx-15.4,c-8.5,zr+1.5,30.8,17,6.5,MAT.rail));
+ box(xg,"xcar",hx-22,4,zXc,44,EY-8,5,MAT.al);
+ // X screw + folded motor
+ const xsY=B?65:72,xsZ=B?9:16;
+ const scX=screw(fixed,"xscrew","x",88.5,xsY,xsZ,161);
+ box(fixed,"support",8,xsY-7,xsZ-6,8,14,12,MAT.alD);box(fixed,"support",150,xsY-7,xsZ-6,8,14,12,MAT.alD);
+ cyl(xg,"xscrew",hx,xsY,xsZ,5.5,15,"x",MAT.steel);box(xg,"xcar",hx-6,xsY-6,xsZ+3,12,12,zXc-xsZ-3,MAT.alD);
+ let pxs,pxm;
+ if(B){motor(fixed,"xmotor",170,79,5,20,30,"x");pxs=pulley(fixed,"belt","x",166,xsY,xsZ);pxm=pulley(fixed,"belt","x",166,89,15);belt(fixed,"yz",166,[xsY,xsZ],[89,15],5)}
+ else{motor(fixed,"xmotor",128,82,6,20,30,"x");pxs=pulley(fixed,"belt","x",161,xsY,xsZ);pxm=pulley(fixed,"belt","x",161,92,16);belt(fixed,"yz",161,[xsY,xsZ],[92,16],5)}
+ // Y rails, screw, motor on X carriage
+ const yRailEnd=B?117:EY-4;
+ [hx-15,hx+15].forEach(c=>box(xg,"yrail",c-3.5,4,zYr,7,yRailEnd-4,4.8,MAT.rail));
+ [hx-15,hx+15].forEach(c=>box(yg,"yrail",c-8.5,hy-11.25,zYr+1.5,17,22.5,6.5,MAT.rail));
+ box(yg,"ycar",hx-22,hy-22,zYc,44,44,4,MAT.al);
+ const ysZ=zYr+2,ysEnd=B?125:138;
+ const scY=screw(xg,"yscrew","y",hx,(6+ysEnd)/2,ysZ,ysEnd-6);
+ box(xg,"support",hx-7,6,zYr,14,8,7,MAT.alD);box(xg,"support",hx-7,112,zYr,14,8,7,MAT.alD);
+ cyl(yg,"yscrew",hx,hy,ysZ,5.5,15,"y",MAT.steel);
+ let pys,pym;
+ if(B){box(xg,"xcar",hx+22,86,zXc,42,EY-90,5,MAT.al);motor(xg,"ymotor",hx+32,88,zYr,20,30,"y");
+  pys=pulley(xg,"belt","y",hx,122,ysZ);pym=pulley(xg,"belt","y",hx+42,122,zYr+10);belt(xg,"xz",122,[hx,ysZ],[hx+42,zYr+10],5)}
+ else{motor(xg,"ymotor",hx-10,104,zXc-22,20,30,"y");pys=pulley(xg,"belt","y",hx,136,ysZ);pym=pulley(xg,"belt","y",hx,136,zXc-12);belt(xg,"xz",136,[hx,zXc-12],[hx,ysZ],5)}
+ // home sensors
+ box(fixed,"sensor",3,ry[0]+6,zr,6,8,8,MAT.sensor);box(xg,"sensor",hx-26,6,zYr,6,8,8,MAT.sensor);
+ // head
+ let zSh,zS;
+ if(B){
+  box(yg,"bracket",hx-22,hy-22,zTop,44,44,17,MAT.alD);
+  const zm=zTop+17,ax=zm+12;
+  box(yg,"mirror",hx-12,hy-12,zm,24,24,24,MAT.glass);
+  const mi=box(yg,"mirror",-12,-17,-.6,24,34,1.2,MAT.mirror,false);mi.position.set(hx,hy,ax);mi.rotation.y=-Math.PI/4;
+  box(yg,"bracket",hx+12,hy-9,ax-18,58,18,2,MAT.alD);
+  cyl(yg,"lens",hx+17+24.75,hy,ax,16,49.5,"x",MAT.lens);cyl(yg,"lens",hx+20,hy,ax,16.4,2,"x",MAT.cap);
+  box(yg,"cam",hx+66.5,hy-19,ax-19,15.9,38,38,MAT.alD);box(yg,"cam",hx+82.4,hy-19,ax-19,1.6,38,38,MAT.pcb);
+  zSh=zm+24+3.5;
+  // Z motor on the tail, wedge toward the objective
+  box(yg,"zmotor",hx+30,hy-7,ax+20,26,14,14,MAT.motor);box(yg,"zmotor",hx+30,hy-7,ax+20,3,14,14,MAT.cap);
+  cyl(yg,"zmotor",hx+24,hy,ax+27,1.5,12,"x",MAT.steel);
+  box(yg,"bracket",hx+12,hy-6,ax+17,20,12,2,MAT.alD);
+  wedgeMesh(wg,hx+10,hy-4,ax+19,16,5,8);
+  box(zg,"carrier",hx+12,hy-4,ax+25,10,8,4,MAT.alD);cyl(zg,"carrier",hx+17,hy,ax+24.5,2,8,"y",MAT.steel);
+  L={EX,EY,B,ax,scX,scY,pxs,pxm,pys,pym,xg,yg,zg,zh,wg,wAxis:"x"};
+ }else{
+  box(yg,"cam",hx-19,hy-19,zTop,38,38,1.6,MAT.pcb);
+  cyl(yg,"cam",hx,hy,zTop+1.6+7.95,18,15.9,"z",MAT.alD);
+  cyl(yg,"lens",hx,hy,zTop+17.5+24.75,16,49.5,"z",MAT.lens);cyl(yg,"lens",hx,hy,zTop+20,16.4,2,"z",MAT.cap);
+  [[-21,-21],[17,-21],[-21,17],[17,17]].forEach(q=>box(yg,"bracket",hx+q[0],hy+q[1],zTop,4,4,67,MAT.alD));
+  zSh=zTop+17.5+49.5+6.5;
+  box(yg,"bracket",hx-22,hy-22,zTop+67,44,58,3,MAT.alD);
+  box(yg,"zmotor",hx-13,hy+24,zTop+70,26,14,14,MAT.motor);box(yg,"zmotor",hx+10,hy+24,zTop+70,3,14,14,MAT.cap);
+  wedgeMesh(wg,hx-14,hy+14,zTop+70,16,5,8);
+  box(zg,"carrier",hx-4,hy+12,zTop+76,8,10,4,MAT.alD);
+  L={EX,EY,B,scX,scY,pxs,pxm,pys,pym,xg,yg,zg,zh,wg,wAxis:"x"};
+ }
+ // Z flexure: fixed corner posts, two blade levels (move half), carrier tube + objective (move full)
+ const zf=zSh-3;
+ [[-22,-22],[18,-22],[-22,18],[18,18]].forEach(q=>box(yg,"flex",hx+q[0],hy+q[1],zf,4,4,24,MAT.alD));
+ [zf+2,zf+20].forEach(z=>{[-17,15].forEach(dy=>box(zh,"flex",hx-20,hy+dy,z,40,2,.4,MAT.blade,false))});
+ [-17,15].forEach(dy=>{box(zh,"flex",hx-22,hy+dy,zf+2,3,2,18.4,MAT.alD);box(zh,"flex",hx+19,hy+dy,zf+2,3,2,18.4,MAT.alD)});
+ cyl(zg,"carrier",hx,hy,zf+12,14,22,"z",MAT.al);box(zg,"carrier",hx-14,hy-17,zf+12,28,34,3,MAT.al);
+ cyl(zg,"obj",hx,hy,zSh+17.5,10,35,"z",MAT.obj);cyl(zg,"obj",hx,hy,zSh+20,10.3,2.5,"z",MAT.band);cyl(zg,"obj",hx,hy,zSh+34,7,3,"z",MAT.cap);
+ zS=zSh+45;
+ // deck, plate, wells, lid, enclosure
+ const zd=zS-3,px0=PCX-63.88,py0=PCY-42.74;
+ box(fixed,"deck",0,0,zd-3,EX,py0-1,3,MAT.al);box(fixed,"deck",0,py0+86.48,zd-3,EX,EY-py0-86.48,3,MAT.al);
+ box(fixed,"deck",0,py0-1,zd-3,px0-1,87.48,3,MAT.al);box(fixed,"deck",px0+128.76,py0-1,zd-3,EX-px0-128.76,87.48,3,MAT.al);
+ box(fixed,"plate",px0,py0,zd,127.76,85.48,14.35,MAT.plate);
+ const wells=new THREE.Group();fixed.add(wells);L.wells=wells;
+ const lid=new THREE.Group();fixed.add(lid);
+ const zL=zS+LED.h,lp=LED.p,lx0=PCX-(LED.nx-1)/2*lp,ly0=PCY-(LED.ny-1)/2*lp;
+ box(lid,"ledpcb",lx0-4,ly0-4,zL+.6,(LED.nx-1)*lp+8,(LED.ny-1)*lp+8,1.6,MAT.ledpcb);
+ box(lid,"ledpcb",0,0,zL+2.2,EX,EY,2.5,MAT.hood);
+ const leds=new THREE.InstancedMesh(new THREE.BoxGeometry(1.6,1.6,.6),MAT.led,LED.nx*LED.ny),m4=new THREE.Matrix4(),ledPos=[];
+ for(let j=0;j<LED.ny;j++)for(let i=0;i<LED.nx;i++){const x=lx0+i*lp,y=ly0+j*lp;m4.makeTranslation(x,y,zL+.3);leds.setMatrixAt(ledPos.length,m4);leds.setColorAt(ledPos.length,OFFC);ledPos.push([x,y])}
+ tag(leds,"led");lid.add(leds);
+ const cone=new THREE.Mesh(new THREE.CylinderGeometry(1,.01,LED.h,48,1,true),new THREE.MeshBasicMaterial({color:0x2bd46a,transparent:true,opacity:.13,side:THREE.DoubleSide,depthWrite:false}));
+ cone.rotation.x=Math.PI/2;cone.position.set(hx,hy,zS+LED.h/2);yg.add(cone);
+ const H=zL+4.7;
+ const enc=new THREE.Group();fixed.add(enc);
+ box(enc,"enc",-1.5,-1.5,0,1.5,EY+3,H,MAT.enc);box(enc,"enc",EX,-1.5,0,1.5,EY+3,H,MAT.enc);box(enc,"enc",0,-1.5,0,EX,1.5,H,MAT.enc);box(enc,"enc",0,EY,0,EX,1.5,H,MAT.enc);
+ // travel rectangle and field of view at the sample plane
+ const tr=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([[1,1],[113,1],[113,77],[1,77]].map(q=>new THREE.Vector3(HX0+q[0],HY0+q[1],zS+.3))),new THREE.LineBasicMaterial({color:0x1240e0}));fixed.add(tr);
+ const fov=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:0xff7a1a,transparent:true,opacity:.85,side:THREE.DoubleSide}));fov.position.set(hx,hy,zS+.4);yg.add(fov);
+ const ring=new THREE.Mesh(new THREE.RingGeometry(1,1.25,40),new THREE.MeshBasicMaterial({color:0x1240e0,side:THREE.DoubleSide}));ring.visible=false;fixed.add(ring);
+ // axis triad
+ [[0xe4002b,[1,0,0],"X"],[0x0f9d58,[0,1,0],"Y"],[0x1240e0,[0,0,1],"Z"]].forEach(([c,d,t])=>{const o=new THREE.Vector3(-14,-14,0),dir=new THREE.Vector3(...d);
+  fixed.add(new THREE.ArrowHelper(dir,o,28,c,6,4));const cv=document.createElement("canvas");cv.width=cv.height=64;const g=cv.getContext("2d");g.fillStyle="#"+c.toString(16).padStart(6,"0");g.font="bold 44px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(t,32,34);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),depthTest:false}));sp.scale.set(10,10,1);sp.position.copy(o.clone().add(dir.multiplyScalar(36)));fixed.add(sp)});
+ Object.assign(L,{zS,zd,H,px0,py0,lid,enc,fov,ring,fixed,leds,ledPos,cone});ledKey="";
+ lid.visible=$("cLid").checked;enc.visible=$("cEnc").checked;
+ drawWells();setFov();
+ $("fEnv").textContent=`${EX} × ${EY} × ${Math.round(H)}`;
+ $("fVol").textContent=(EX*EY*H/1e6).toFixed(1)+" L";
+ $("fLay").textContent=B?"Layout B, folded":"Layout A, upright";
+ setView(curView);
+}
+function wellList(){const F={6:[3,2,39.12,34.8],24:[6,4,19.3,15.6],96:[12,8,9,6.9],384:[24,16,4.5,3.7]}[fmt];const [c,r,p,d]=F,ox=(127.76-(c-1)*p)/2,oy=(85.48-(r-1)*p)/2,out=[];
+ for(let i=0;i<r;i++){for(let k=0;k<c;k++){const j=i%2?c-1-k:k;out.push({x:L.px0+ox+j*p,y:L.py0+85.48-oy-i*p,n:String.fromCharCode(65+i)+(j+1),d})}}return {list:out,p,d}}
+function drawWells(){const g=L.wells;while(g.children.length){const c=g.children.pop();c.geometry.dispose()}
+ const {list,d}=wellList();const geo=new THREE.CylinderGeometry(d/2,d/2,.5,28);geo.rotateX(Math.PI/2);
+ const im=new THREE.InstancedMesh(geo,MAT.well,list.length);const m=new THREE.Matrix4();list.forEach((w,i)=>{m.makeTranslation(w.x,w.y,L.zS+.15);im.setMatrixAt(i,m)});tag(im,"plate");g.add(im);
+ L.ring.scale.set(d/2,d/2,1)}
+function setFov(){const f=objMag===10?[2.26,1.70]:[11.32,8.48];L.fov.scale.set(f[0],f[1],1)}
+
+// motion
+function step(ax,dt){const s=S[ax],d=s.t-s.p;if(Math.abs(d)<1e-5&&Math.abs(s.v)<1e-3){s.p=s.t;s.v=0;return}
+ const vd=Math.sign(d)*Math.min(s.vm,Math.sqrt(2*s.a*Math.abs(d)));const dv=vd-s.v,lim=s.a*dt;s.v+=Math.max(-lim,Math.min(lim,dv));
+ const np=s.p+s.v*dt;if(Math.sign(s.t-np)!==Math.sign(d)){s.p=s.t;s.v=0}else s.p=np}
+const idle=()=>["x","y","z"].every(a=>S[a].p===S[a].t&&S[a].v===0);
+let job=null;
+function go(x,y,z){if(x!=null)S.x.t=Math.max(0,Math.min(114,x));if(y!=null)S.y.t=Math.max(0,Math.min(78,y));if(z!=null)S.z.t=Math.max(-1.5,Math.min(1.5,z))}
+function seq(steps,label){job={steps,i:0,wait:0,label,n:steps.filter(s=>s.well).length,done:0};}
+function demo(ax){const T={x:[[4,null,null],[110,null,null],[57,null,null]],y:[[null,4,null],[null,74,null],[null,39,null]],z:[[null,null,-1.5],[null,null,1.5],[null,null,0]]}[ax];seq(T.map(t=>({to:t,dwell:.25})))}
+function scan(){const {list}=wellList(),amp=objMag===10?.02:.15,st=[];simT=0;
+ list.forEach(w=>{st.push({to:[w.x-HX0,w.y-HY0,null],well:w,dwell:.05});st.push({to:[null,null,amp],dwell:0});st.push({to:[null,null,-amp],dwell:0});st.push({to:[null,null,0],dwell:.03,shot:true})});
+ st.push({to:[57,39,0],dwell:0});seq(st,"scan")}
+function runJob(dt){if(!job)return;if(job.wait>0){job.wait-=dt;return}
+ if(!job.started){const s=job.steps[job.i];go(...s.to);job.started=true;if(s.well){L.ring.position.set(s.well.x,s.well.y,L.zS+.35);L.ring.visible=true;$("rw").textContent=s.well.n}return}
+ if(!idle())return;const s=job.steps[job.i];job.wait=s.dwell;if(s.well)job.done++;if(s.shot)flash=0.12;job.i++;job.started=false;
+ if(job.label==="scan")$("pg").style.width=(100*job.done/job.n)+"%";
+ if(job.i>=job.steps.length)job=null}
+let flash=0;
+
+function updateLeds(){const ox=HX0+S.x.p,oy=HY0+S.y.p,key=[ox.toFixed(1),oy.toFixed(1),ILL.mode,ILL.col,objMag,ILL.dpc,layout].join();if(key===ledKey)return;ledKey=key;
+ const h=LED.h,tA=na=>h*Math.tan(Math.asin(na)),ten=objMag===10,rNA=tA(ten?.25:.06),semi=ten?1.41:7.07;let test=()=>false,rc=0;
+ if(ILL.mode==="bf"){const r=ten?.5*rNA:semi+rNA;test=(dx,dy,d)=>d<=r;rc=r}
+ else if(ILL.mode==="dpc"){const dir=[[0,1],[0,-1],[1,0],[-1,0]][ILL.dpc],r=rNA;test=(dx,dy,d)=>d<=r&&dx*dir[0]+dy*dir[1]>.01;rc=r}
+ else if(ILL.mode==="df"){const r1=tA(ten?.28:.08),r2=tA(ten?.40:.15);test=(dx,dy,d)=>d>=r1&&d<=r2;rc=r2}
+ const c=new THREE.Color(COLS[ILL.col]);let n=0;
+ L.ledPos.forEach((q,i)=>{const dx=q[0]-ox,dy=q[1]-oy,on=test(dx,dy,Math.hypot(dx,dy));if(on)n++;L.leds.setColorAt(i,on?c:OFFC)});
+ L.leds.instanceColor.needsUpdate=true;L.cone.visible=n>0;L.cone.scale.set(Math.max(rc,.5),1,Math.max(rc,.5));L.cone.material.color.copy(c);$("rl").textContent=n}
+const ILLN={bf:{10:"σ 0.5 disk under the objective: sharp edges with good contrast.",2:"9.5 mm disk keeps the whole 2X field brightfield."},
+ dpc:{10:"Four half-disks cycle; image pairs give phase contrast of unstained cells.",2:"Needs 10X: at 2X only the centre LED is inside NA 0.06, so nothing lights."},
+ df:{10:"Ring outside NA 0.25: only light scattered by cells reaches the camera.",2:"Ring at NA 0.08 to 0.15, outside the 2X objective's NA 0.06."},
+ off:{10:"All LEDs off.",2:"All LEDs off."}};
+function illNote(){$("illNote").textContent=ILLN[ILL.mode][objMag]}
+$("ill").onchange=e=>{ILL.mode=e.target.value;illNote()};$("col").onchange=e=>{ILL.col=e.target.value};
+// views
+let curView="iso";
+function setView(v){curView=v;const c=new THREE.Vector3(L.EX/2,L.H*.45,-L.EY/2),r=Math.max(L.EX,L.EY,L.H)*2.3;
+ const P={iso:[.85,.62,.95],front:[0,.12,1],side:[1,.12,0],top:[0,1,.0001]}[v];camera.position.set(c.x+P[0]*r,c.y+P[1]*r,c.z+P[2]*r);controls.target.copy(c);controls.update()}
+document.querySelectorAll(".vbar button").forEach(b=>b.onclick=()=>setView(b.dataset.v));
+
+// UI
+function bindRange(id,ax,fmtf){const el=$(id);el.addEventListener("input",()=>{job=null;S[ax].t=+el.value;})}
+bindRange("sx","x");bindRange("sy","y");bindRange("sz","z");
+$("dx").onclick=()=>demo("x");$("dy").onclick=()=>demo("y");$("dz").onclick=()=>demo("z");
+$("scan").onclick=scan;$("home").onclick=()=>{job=null;go(0,0,0)};$("stop").onclick=()=>{job=null;["x","y","z"].forEach(a=>{S[a].t=S[a].p;S[a].v=0})};$("center").onclick=()=>{job=null;go(57,39,0)};
+$("fmt").onchange=e=>{fmt=+e.target.value;drawWells();L.ring.visible=false};
+$("obj").onchange=e=>{objMag=+e.target.value;setFov();illNote()};
+$("zex").onchange=e=>{zex=+e.target.value};$("spd").onchange=e=>{speed=+e.target.value};
+$("cLid").onchange=e=>{L.lid.visible=e.target.checked};$("cEnc").onchange=e=>{L.enc.visible=e.target.checked};
+function setLayout(w){layout=w;$("layA").setAttribute("aria-pressed",w==="A");$("layB").setAttribute("aria-pressed",w==="B");build(w)}
+$("layA").onclick=()=>setLayout("A");$("layB").onclick=()=>setLayout("B");
+
+// highlight
+let hlT=0,hlKeys=[];
+function highlight(keys,t){root.traverse(o=>{if(o.isMesh&&o.userData.orig){o.material=o.userData.orig;delete o.userData.orig}});hlKeys=keys;hlT=t;
+ if(!keys.length)return;root.traverse(o=>{if(o.isMesh&&keys.includes(o.userData.k)&&!o.isInstancedMesh){o.userData.orig=o.material;o.material=MAT.hl}})}
+document.querySelectorAll("#bom tr[data-k]").forEach(tr=>tr.onclick=()=>{highlight([tr.dataset.k],1.8);view.scrollIntoView?.({behavior:"smooth",block:"nearest"})});
+const ray=new THREE.Raycaster(),mp=new THREE.Vector2();let downAt=null;
+function pick(e){const r=renderer.domElement.getBoundingClientRect();mp.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mp,camera);return r}
+renderer.domElement.addEventListener("pointermove",e=>{const r=pick(e);const hit=ray.intersectObject(root,true).find(h=>h.object.userData.k&&h.object.visible&&h.object.material!==MAT.enc&&(L.lid.visible||h.object.userData.k!=="lid"));
+ if(hit){const p=PARTS[hit.object.userData.k];tip.innerHTML=`<b>${esc(p[0])}</b>${esc(p[1])}`;tip.style.display="block";tip.style.left=Math.min(e.clientX-r.left+14,r.width-270)+"px";tip.style.top=(e.clientY-r.top+14)+"px"}else tip.style.display="none"});
+renderer.domElement.addEventListener("pointerleave",()=>tip.style.display="none");
+renderer.domElement.addEventListener("pointerdown",e=>downAt=[e.clientX,e.clientY]);
+renderer.domElement.addEventListener("pointerup",e=>{if(!downAt||Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])>5)return;pick(e);
+ const pl=new THREE.Plane(new THREE.Vector3(0,1,0),-L.zS),pt=new THREE.Vector3();if(!ray.ray.intersectPlane(pl,pt))return;root.worldToLocal(pt);
+ const {list,p}=wellList();let best=null,bd=1e9;list.forEach(w=>{const d=Math.hypot(w.x-pt.x,w.y-pt.y);if(d<bd){bd=d;best=w}});
+ if(best&&bd<p*.6){job=null;go(best.x-HX0,best.y-HY0,null);L.ring.position.set(best.x,best.y,L.zS+.35);L.ring.visible=true;$("rw").textContent=best.n}});
+
+function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+const ro=new ResizeObserver(resize);ro.observe(view);
+build("B");resize();
+
+let last=performance.now(),uiT=0;
+function frame(now){const real=Math.min(.05,(now-last)/1000);last=now;const dt=real*speed;
+ if(job||!idle()){let rem=dt;while(rem>0){const h=Math.min(.001,rem);step("x",h);step("y",h);step("z",h);runJob(h);rem-=h}simT+=dt}
+ L.xg.position.x=S.x.p;L.yg.position.y=S.y.p;L.zg.position.z=S.z.p*zex;L.zh.position.z=S.z.p*zex/2;L.wg.position.x=-4*S.z.p*zex;
+ const ax=S.x.p/LEAD*2*Math.PI,ay=S.y.p/LEAD*2*Math.PI;
+ L.scX.rotation.x=ax;L.pxs.rotation.x=ax;L.pxm.rotation.x=ax;L.scY.rotation.y=ay;L.pys.rotation.y=ay;L.pym.rotation.y=ay;
+ if(ILL.mode==="dpc"){ILL.t+=real;if(ILL.t>.6){ILL.t=0;ILL.dpc=(ILL.dpc+1)%4}}
+ updateLeds();
+ if(flash>0){flash-=real;L.fov.material.color.setHex(0xffffff)}else L.fov.material.color.setHex(0xff7a1a);
+ if(hlT>0){hlT-=real;if(hlT<=0)highlight([],0)}
+ uiT-=real;if(uiT<=0){uiT=.06;
+  $("rx").textContent=S.x.p.toFixed(3);$("ry").textContent=S.y.p.toFixed(3);$("rz").textContent=(S.z.p*1000).toFixed(1);
+  const v=Math.max(Math.abs(S.x.v),Math.abs(S.y.v));$("rv").textContent=v.toFixed(1);$("rr").textContent=Math.round(v/LEAD*60);
+  $("rwg").textContent=(4*S.z.p).toFixed(2);$("rt").textContent=simT.toFixed(1)+" s";
+  $("ox").textContent=S.x.t.toFixed(2)+" mm";$("oy").textContent=S.y.t.toFixed(2)+" mm";$("oz").textContent=Math.round(S.z.t*1000)+" µm";
+  if(job){$("sx").value=S.x.t;$("sy").value=S.y.t;$("sz").value=S.z.t}}
+ controls.update();renderer.render(scene,camera);requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+}
+}
+</script>
+</body>
+</html>

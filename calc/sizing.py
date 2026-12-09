@@ -117,5 +117,20 @@ def led_array(h=40.0, p=2.5):
     print(f"array {nx} x {ny} = {nx * ny} LEDs")
 
 
+def layouts():
+    print("== Layout envelopes incl. LED array")
+    tx, ty, wall = 114, 78, 4
+    optics_len = 17.5 + 49.5 + 6.5 + 45     # camera+mount, lens, gap at mid-Z, objective
+    led = 40 + 0.6 + 1.6 + 2.5               # LED faces 40 mm over sample + board + cover
+    a = (166, 144, 5 + 22 + 8 + 5 + 8 + 4 + optics_len + led)
+    b = (228, 130, 119.5 + led)
+    sample_c = 5 + 3 + optics_len            # camera board 3 mm above the 5 mm base
+    hx0 = wall + 22.5 / 2 + 36               # X beam end block + beam-to-axis offset
+    hy0 = max(wall + 18.5 + 18, 24 + 16 + 1)
+    c = (math.ceil(hx0 + tx + 22 + wall), math.ceil(max(hy0 + ty + 22 + wall, hy0 + ty + 18 + 18.5)), sample_c + led)
+    for name, (x, y, h) in (("A upright", a), ("B folded", b), ("C straight", c)):
+        print(f"{name:10s} {x:.0f} x {y:.0f} x {h:.1f} mm, {x * y * h / 1e6:.2f} L")
+
+
 if __name__ == "__main__":
-    optics(); travel(); xy_drive(); z_axis(); error_budget(); led_array()
+    optics(); travel(); xy_drive(); z_axis(); error_budget(); led_array(); layouts()

@@ -1,4 +1,4 @@
-# Compact 3-axis stage for SBS plate imaging — design v2 (2026-12-09)
+# Compact 3-axis stage for SBS plate imaging — design v3 (2026-12-09)
 
 Interactive 3D model: `index.html` in this repo (also on claude.ai as "Compact Plate Imager").
 
@@ -8,9 +8,10 @@ Interactive 3D model: `index.html` in this repo (also on claude.ai as "Compact P
 - Illumination: programmable LED array above the plate (v2; replaced the edge-lit light guide).
 - Standalone module first; incubator install later (stainless MGN guides chosen with that in mind).
 
-## Layouts (same X/Y/Z modules), envelope incl. LED array
-- B, folded (recommended): 228 × 130 × 164 mm, ~4.9 L.
-- A, upright: 166 × 144 × 215 mm, ~5.1 L.
+## Layouts, envelope incl. LED array
+- C, straight (team proposal, default in the model): 192 × 156 × 171 mm, ~5.1 L. Camera near the floor, lens and objective in one straight column (reference C, no mirror). X rails on side ledges at lens height; an X beam rides them; head cantilevered on a side-mounted Y rail on the beam; X motor folded at the +x end, Y motor hanging under the beam, Z motor on the -x side. 44 mm shorter than A at about the same volume; X rails ~78 mm below the sample (Abbe 7.5 µm per 20 arcsec); head moment on the Y block 0.07 N·m static.
+- B, folded: 228 × 130 × 164 mm, ~4.9 L. Smallest volume; mirror alignment and fold vignetting to check.
+- A, upright: 166 × 144 × 215 mm, ~5.1 L. Smallest footprint.
 - (Before the LED array: B 141 mm tall, A 192 mm.)
 
 ## Axes
@@ -36,6 +37,7 @@ Interactive 3D model: `index.html` in this repo (also on claude.ai as "Compact P
 ## Open items
 - Confirm NEMA 8 torque at 1200 rpm / 24 V from the torque curve.
 - Check vignetting of the Layout B fold (objective-to-lens gap ~25 mm).
+- Layout C: Y rail stiffness under the cantilevered head (MGN9 or two blocks); settle time.
 - Confirm LED green wavelength and brightness on the chosen part; bench-check exposure times.
 - Z ±1.5 mm covers one plate family; 24 mm blades give ~±2.7 mm if mixing plate types.
 - CAD in Onshape next.

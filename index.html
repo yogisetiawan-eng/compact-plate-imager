@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Compact Plate Imager</title>
-<meta name="claude:search" content="Interactive 3D model of a compact three-axis XYZ stage for imaging SBS microplates from below, with the plate fixed, the optics moving and a programmable LED array overhead. You can drive each axis, run demo moves and a serpentine well-plate scan, click a well to go there, switch brightfield, phase (DPC) and darkfield LED patterns, and switch between an upright and a folded optical layout. It looks like a CAD viewer beside an engineering datasheet, with axis, LED and parts tables.">
+<meta name="claude:search" content="Interactive 3D model of a compact three-axis XYZ stage for imaging SBS microplates from below, with the plate fixed, the optics moving and a programmable LED array overhead. You can drive each axis, run demo moves and a serpentine well-plate scan, click a well to go there, switch brightfield, phase (DPC) and darkfield LED patterns, and switch between straight, folded and upright layouts. It looks like a CAD viewer beside an engineering datasheet, with axis, LED and parts tables.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -39,8 +39,8 @@ h1,h2,h3,.fig-n{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;let
 <header class="strip"><div class="wrap">
  <div><h1>Compact Plate Imager</h1><p>3-axis XYZ stage for SBS plates. The plate stays still and the optics move underneath it.</p></div>
  <div class="figs" id="figs">
-  <div><span class="fig-n" id="fEnv">228 × 130 × 141</span><small>Envelope, mm (W × D × H)</small></div>
-  <div><span class="fig-n" id="fVol">4.2 L</span><small id="fLay">Layout B, folded</small></div>
+  <div><span class="fig-n" id="fEnv">192 × 156 × 171</span><small>Envelope, mm (W × D × H)</small></div>
+  <div><span class="fig-n" id="fVol">5.1 L</span><small id="fLay">Layout C, straight</small></div>
   <div><span class="fig-n">112 × 76</span><small>Imaging travel, mm</small></div>
   <div><span class="fig-n">0.625 µm</span><small>XY step (1/16 µstep)</small></div>
   <div><span class="fig-n">0.04 µm</span><small>Z step (1/16 µstep)</small></div>
@@ -60,6 +60,7 @@ h1,h2,h3,.fig-n{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;let
 .vbar button:hover,.seg button:hover,.btns button:hover{border-color:var(--co2)}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--co2);outline-offset:2px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .seg button[aria-pressed=true]{background:var(--co);color:#fff;border-color:var(--co)}
 .legend{position:absolute;right:10px;bottom:10px;font-size:13px;color:var(--mut);background:color-mix(in srgb,var(--bg) 80%,transparent);padding:4px 8px;border-radius:4px}
 .legend i{display:inline-block;width:12px;height:3px;vertical-align:middle;margin:0 4px 0 8px}
@@ -92,7 +93,8 @@ select{font:16px Inter,sans-serif;min-height:38px;border:1px solid var(--line);b
  </div>
  <aside class="panel">
   <div class="card"><h3>Layout</h3>
-   <div class="seg"><button id="layB" aria-pressed="true">B · folded</button><button id="layA" aria-pressed="false">A · upright</button></div>
+   <div class="seg seg3"><button id="layC" aria-pressed="true">C · straight</button><button id="layB" aria-pressed="false">B · folded</button><button id="layA" aria-pressed="false">A · upright</button></div>
+   <p id="layNote" style="font-size:13px;color:var(--mut);margin:8px 0 0">Camera, lens and objective in one straight column; rails beside it.</p>
   </div>
   <div class="card"><h3>Jog each axis</h3>
    <div class="row"><b>X</b><input id="sx" type="range" min="0" max="114" step="0.01" value="57" aria-label="X target, mm"><output id="ox">57.00 mm</output></div>
@@ -147,12 +149,13 @@ tbody tr[data-k]:hover{background:var(--zone)}
 </style>
 <section class="band"><div class="wrap">
  <h2>Why it is this small</h2>
- <p class="lead">Five choices set the size. The two layouts use the same X, Y and Z modules; only the optical path and the motor bay differ.</p>
+ <p class="lead">These choices set the size. All three layouts share the Z module, LED array and drive parts; they differ in the optical path and where the rails and motors sit.</p>
  <div class="cols">
   <div class="card"><h3>Plate fixed, optics fly</h3><p>Only travel plus the 44 mm head adds to the plate footprint, about 40% less area than moving the plate over fixed optics. The medium never sloshes.</p></div>
   <div class="card"><h3>Folded screw drives</h3><p>Each NEMA 8 motor sits beside its Ø6 ball screw on a 1:1 GT2 belt, so no motor sticks out past the screw end.</p></div>
   <div class="card"><h3>Flexure Z with a wedge</h3><p>Only the objective moves (the gap to the tube lens is in infinity space). Blades have no friction or backlash, and the 1:4 wedge gives 0.04 µm per microstep.</p></div>
   <div class="card"><h3>One fold mirror (B)</h3><p>Lens and camera ride flat, so B is about 50 mm shorter than A. Motors and the controller board sit in the free space under the tail.</p></div>
+  <div class="card"><h3>Straight column (C)</h3><p>No mirror: camera, lens and objective stay on one axis for easy alignment. The rails sit beside the column, so C is 44 mm shorter than A at about the same volume.</p></div>
   <div class="card"><h3>LED array, no moving light</h3><p>The array covers the whole travel, so the firmware lights only the LEDs above the objective. Brightfield, phase and darkfield are just different patterns.</p></div>
   <div class="card"><h3>8 mm guide layers</h3><p>MGN7 stainless guides keep each axis layer about 8 mm tall, and the stainless steel already suits a later move into the incubator.</p></div>
  </div>
@@ -191,7 +194,7 @@ tbody tr[data-k]:hover{background:var(--zone)}
 {
 const PARTS={
  base:["Base plate","6061 or MIC-6 cast plate, 5 mm, rail seats machined flat"],
- riser:["Rail risers","Layout A: lift the X rails over the 22 mm drive bay"],
+ riser:["Rail risers","Layout A: lift the X rails over the 22 mm drive bay. Layout C: side ledges carrying the X rails at lens height"],
  xrail:["X guides","HIWIN MGN7H stainless, 2 rails, 1 block each"],
  xcar:["X carriage","7075-T6 plate, 5 mm"],
  yrail:["Y guides","HIWIN MGN7C stainless, 2 rails on the X carriage"],
@@ -335,17 +338,58 @@ function wedgeMesh(p,x,y,z,len,h,w){const s=new THREE.Shape();s.moveTo(0,0);s.li
  me.add(new THREE.LineSegments(new THREE.EdgesGeometry(g),EDGE));p.add(tag(me,"wedge"));return me}
 
 const S={x:{p:57,v:0,t:57,vm:40,a:2000},y:{p:39,v:0,t:39,vm:40,a:2000},z:{p:0,v:0,t:0,vm:2,a:50}};
-const LEAD=2,HX0=26,HY0=26,PCX=83,PCY=65;
-let L=null,root=null,layout="B",fmt=96,objMag=10,zex=3,speed=1,simT=0;
+const LEAD=2;let HX0=26,HY0=26,PCX=83,PCY=65;
+let L=null,root=null,layout="C",fmt=96,objMag=10,zex=3,speed=1,simT=0;
 
 function build(which){
  if(root){scene.remove(root);root.traverse(o=>{if(o.geometry)o.geometry.dispose()})}
  root=new THREE.Group();root.rotation.x=-Math.PI/2;scene.add(root);
  const fixed=new THREE.Group(),xg=new THREE.Group(),yg=new THREE.Group(),zg=new THREE.Group(),zh=new THREE.Group(),wg=new THREE.Group();
  root.add(fixed);fixed.add(xg);xg.add(yg);yg.add(zg);yg.add(zh);yg.add(wg);
- const B=which==="B",EX=B?228:166,EY=B?130:144,zr=B?5:27; // X rail seat height
+ const B=which==="B",CC=which==="C";
+ HX0=CC?51.25:26;HY0=CC?41:26;PCX=HX0+57;PCY=HY0+39;
+ const EX=B?228:CC?192:166,EY=B?130:CC?156:144,zr=B?5:27; // X rail seat height
  const zXc=zr+8,zYr=zXc+5,zYc=zYr+8,zTop=zYc+4,hx=HX0,hy=HY0;
  box(fixed,"base",0,0,0,EX,EY,5,MAT.al);
+ let zSh,zS;
+ if(CC){
+  // side ledges carry the X rails at lens height; the camera hangs near the floor
+  box(fixed,"riser",4,4,5,144,12,40,MAT.al);box(fixed,"riser",4,EY-16,5,EX-8,12,40,MAT.al);
+  [10,EY-10].forEach(c=>box(fixed,"xrail",4,c-3.5,45,138,7,4.8,MAT.rail));
+  const xb=hx-36;
+  box(xg,"xcar",xb-6,4,53,12,EY-8,10,MAT.al);
+  [10,EY-10].forEach(c=>box(xg,"xrail",xb-11.25,c-8.5,46.5,22.5,17,6.5,MAT.rail));
+  // X screw through the beam end, motor folded at the +x end (beam never reaches x>136)
+  const scX=screw(fixed,"xscrew","x",77,10,58,142);
+  box(fixed,"support",4,4,52,6,12,12,MAT.alD);box(fixed,"support",142,4,52,6,12,12,MAT.alD);
+  cyl(xg,"xscrew",xb,10,58,5.5,15,"x",MAT.steel);
+  motor(fixed,"xmotor",152,4,30,20,30,"x");box(fixed,"riser",150,4,5,34,20,25,MAT.al);
+  const pxs=pulley(fixed,"belt","x",150,10,58),pxm=pulley(fixed,"belt","x",150,14,40);belt(fixed,"yz",150,[10,58],[14,40],5);
+  // Y rail on the beam's +x face, head cantilevered beside it
+  box(xg,"yrail",xb+6,8,54,4.8,EY-16,7,MAT.rail);
+  box(yg,"yrail",xb+10.8,hy-11.25,49,3.2,22.5,17,MAT.rail);
+  box(yg,"ycar",hx-22,hy-18,28,4,36,50,MAT.al);
+  cyl(yg,"bracket",hx,hy,45,18,8,"z",MAT.alD);box(yg,"bracket",hx-18,hy-5,41,4,10,8,MAT.alD);
+  // Y screw on top of the beam, motor hanging under the beam
+  const scY=screw(xg,"yscrew","y",xb,(8+EY-17)/2,66,EY-25);
+  box(xg,"support",xb-5,6,63,10,6,6,MAT.alD);box(xg,"support",xb-5,EY-27,63,10,6,6,MAT.alD);
+  cyl(yg,"yscrew",xb,hy,66,5.5,15,"y",MAT.steel);box(yg,"ycar",xb,hy-5,63.5,14,10,5.5,MAT.alD);
+  motor(xg,"ymotor",xb-10,EY-52,30,20,30,"y");
+  const pys=pulley(xg,"belt","y",xb,EY-20,66),pym=pulley(xg,"belt","y",xb,EY-20,40);belt(xg,"xz",EY-20,[xb,40],[xb,66],5);
+  box(fixed,"sensor",4,18,45,6,8,8,MAT.sensor);box(xg,"sensor",xb-4,EY-26,63,8,6,6,MAT.sensor);
+  // straight optical column: camera near the floor, lens, objective
+  box(yg,"cam",hx-19,hy-19,8,38,38,1.6,MAT.pcb);
+  cyl(yg,"cam",hx,hy,8+1.6+7.95,18,15.9,"z",MAT.alD);
+  cyl(yg,"lens",hx,hy,25.5+24.75,16,49.5,"z",MAT.lens);cyl(yg,"lens",hx,hy,28,16.4,2,"z",MAT.cap);
+  zSh=8+17.5+49.5+6.5;
+  box(yg,"bracket",hx-22,hy-22,zSh-6,44,44,3,MAT.alD);
+  // Z motor on the -x side above the beam, wedge pushes toward +x under the carrier arm
+  box(yg,"zmotor",hx-44,hy-7,zSh+2,20,14,14,MAT.motor);box(yg,"zmotor",hx-27,hy-7,zSh+2,3,14,14,MAT.cap);
+  cyl(yg,"zmotor",hx-19,hy,zSh+9,1.5,10,"x",MAT.steel);
+  wedgeMesh(wg,hx-22,hy+18,zSh+3,16,5,8);
+  box(zg,"carrier",hx-20,hy+16,zSh+9,10,8,4,MAT.alD);
+  L={EX,EY,B,scX,scY,pxs,pxm,pys,pym,xg,yg,zg,zh,wg,wSign:1};
+ }else{
  if(!B){box(fixed,"riser",4,2,5,EX-8,12,22,MAT.al);box(fixed,"riser",4,EY-14,5,EX-8,12,22,MAT.al)}
  const ry=[8,EY-8];
  ry.forEach(c=>box(fixed,"xrail",6,c-3.5,zr,154,7,4.8,MAT.rail));
@@ -375,7 +419,6 @@ function build(which){
  // home sensors
  box(fixed,"sensor",3,ry[0]+6,zr,6,8,8,MAT.sensor);box(xg,"sensor",hx-26,6,zYr,6,8,8,MAT.sensor);
  // head
- let zSh,zS;
  if(B){
   box(yg,"bracket",hx-22,hy-22,zTop,44,44,17,MAT.alD);
   const zm=zTop+17,ax=zm+12;
@@ -391,7 +434,7 @@ function build(which){
   box(yg,"bracket",hx+12,hy-6,ax+17,20,12,2,MAT.alD);
   wedgeMesh(wg,hx+10,hy-4,ax+19,16,5,8);
   box(zg,"carrier",hx+12,hy-4,ax+25,10,8,4,MAT.alD);cyl(zg,"carrier",hx+17,hy,ax+24.5,2,8,"y",MAT.steel);
-  L={EX,EY,B,ax,scX,scY,pxs,pxm,pys,pym,xg,yg,zg,zh,wg,wAxis:"x"};
+  L={EX,EY,B,ax,scX,scY,pxs,pxm,pys,pym,xg,yg,zg,zh,wg,wSign:-1};
  }else{
   box(yg,"cam",hx-19,hy-19,zTop,38,38,1.6,MAT.pcb);
   cyl(yg,"cam",hx,hy,zTop+1.6+7.95,18,15.9,"z",MAT.alD);
@@ -402,7 +445,8 @@ function build(which){
   box(yg,"zmotor",hx-13,hy+24,zTop+70,26,14,14,MAT.motor);box(yg,"zmotor",hx+10,hy+24,zTop+70,3,14,14,MAT.cap);
   wedgeMesh(wg,hx-14,hy+14,zTop+70,16,5,8);
   box(zg,"carrier",hx-4,hy+12,zTop+76,8,10,4,MAT.alD);
-  L={EX,EY,B,scX,scY,pxs,pxm,pys,pym,xg,yg,zg,zh,wg,wAxis:"x"};
+  L={EX,EY,B,scX,scY,pxs,pxm,pys,pym,xg,yg,zg,zh,wg,wSign:-1};
+ }
  }
  // Z flexure: fixed corner posts, two blade levels (move half), carrier tube + objective (move full)
  const zf=zSh-3;
@@ -443,7 +487,8 @@ function build(which){
  drawWells();setFov();
  $("fEnv").textContent=`${EX} × ${EY} × ${Math.round(H)}`;
  $("fVol").textContent=(EX*EY*H/1e6).toFixed(1)+" L";
- $("fLay").textContent=B?"Layout B, folded":"Layout A, upright";
+ $("fLay").textContent=B?"Layout B, folded":CC?"Layout C, straight":"Layout A, upright";
+ $("layNote").textContent=B?"One 45° mirror under the objective; lens and camera lie flat. Shortest unit.":CC?"Camera, lens and objective in one straight column; rails beside it.":"Your reference stack upright on the stage, motors in a bay underneath. Smallest footprint.";
  setView(curView);
 }
 function wellList(){const F={6:[3,2,39.12,34.8],24:[6,4,19.3,15.6],96:[12,8,9,6.9],384:[24,16,4.5,3.7]}[fmt];const [c,r,p,d]=F,ox=(127.76-(c-1)*p)/2,oy=(85.48-(r-1)*p)/2,out=[];
@@ -502,8 +547,8 @@ $("fmt").onchange=e=>{fmt=+e.target.value;drawWells();L.ring.visible=false};
 $("obj").onchange=e=>{objMag=+e.target.value;setFov();illNote()};
 $("zex").onchange=e=>{zex=+e.target.value};$("spd").onchange=e=>{speed=+e.target.value};
 $("cLid").onchange=e=>{L.lid.visible=e.target.checked};$("cEnc").onchange=e=>{L.enc.visible=e.target.checked};
-function setLayout(w){layout=w;$("layA").setAttribute("aria-pressed",w==="A");$("layB").setAttribute("aria-pressed",w==="B");build(w)}
-$("layA").onclick=()=>setLayout("A");$("layB").onclick=()=>setLayout("B");
+function setLayout(w){layout=w;["A","B","C"].forEach(k=>$("lay"+k).setAttribute("aria-pressed",w===k));build(w)}
+$("layA").onclick=()=>setLayout("A");$("layB").onclick=()=>setLayout("B");$("layC").onclick=()=>setLayout("C");
 
 // highlight
 let hlT=0,hlKeys=[];
@@ -523,12 +568,12 @@ renderer.domElement.addEventListener("pointerup",e=>{if(!downAt||Math.hypot(e.cl
 
 function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 const ro=new ResizeObserver(resize);ro.observe(view);
-build("B");resize();
+build("C");resize();
 
 let last=performance.now(),uiT=0;
 function frame(now){const real=Math.min(.05,(now-last)/1000);last=now;const dt=real*speed;
  if(job||!idle()){let rem=dt;while(rem>0){const h=Math.min(.001,rem);step("x",h);step("y",h);step("z",h);runJob(h);rem-=h}simT+=dt}
- L.xg.position.x=S.x.p;L.yg.position.y=S.y.p;L.zg.position.z=S.z.p*zex;L.zh.position.z=S.z.p*zex/2;L.wg.position.x=-4*S.z.p*zex;
+ L.xg.position.x=S.x.p;L.yg.position.y=S.y.p;L.zg.position.z=S.z.p*zex;L.zh.position.z=S.z.p*zex/2;L.wg.position.x=L.wSign*4*S.z.p*zex;
  const ax=S.x.p/LEAD*2*Math.PI,ay=S.y.p/LEAD*2*Math.PI;
  L.scX.rotation.x=ax;L.pxs.rotation.x=ax;L.pxm.rotation.x=ax;L.scY.rotation.y=ay;L.pys.rotation.y=ay;L.pym.rotation.y=ay;
  if(ILL.mode==="dpc"){ILL.t+=real;if(ILL.t>.6){ILL.t=0;ILL.dpc=(ILL.dpc+1)%4}}

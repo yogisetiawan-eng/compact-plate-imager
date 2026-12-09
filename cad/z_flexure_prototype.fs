@@ -5,7 +5,8 @@ import(path : "onshape/std/common.fs", version : "3132.0");
 // One printed PETG-CF (or PETG) monolith: frame + 8 integral blades + 2 floating trusses + carrier (mount key + nut arm).
 // Planar symmetric folded compound parallelogram (profile in XZ, extruded 16 mm in Y), sitting behind the column.
 // Print it lying on its back face (y = 46) : every blade is a vertical wall (0.6 mm PETG-CF / 0.8 mm PETG), no supports.
-// Separate printed parts: swappable lens mount (split clamp, 3 x M3 from the carrier back) and an L motor bracket.
+// Separate printed parts: swappable lens mount (split clamp, 3 x M3 from the carrier back), an L motor bracket and a
+// Z stopper (C-frame catching a tab on the carrier; 2 adjustable M3 stop screws set to +-10.3 mm, solid faces at +-11).
 // Bought: NEMA 11 external lead-screw stepper (motor face down) + nut.
 // All dimensions in mm. Column axis = Z at x = y = 0, nominal (Z = 0) position.
 
@@ -157,7 +158,7 @@ export const zFlexurePrototype = defineFeature(function(context is Context, id i
         var s = [];
         // frame: base under the slab, front-right platform, posts, top bar, centre drop, root stubs
         s = append(s, mkBox(context, id + "fBase", vector(-XPo, Y0, 0), vector(XPo, Y1, 6)));
-        s = append(s, mkBox(context, id + "fPlat", vector(22, -12, 0), vector(62, Y0 + 0.5, 6)));
+        s = append(s, mkBox(context, id + "fPlat", vector(23, -28, 0), vector(62, Y0 + 0.5, 6)));
         s = append(s, mkBox(context, id + "fPR", vector(XP, Y0, 0), vector(XPo, Y1, ZTop)));
         s = append(s, mkBox(context, id + "fPL", vector(-XPo, Y0, 0), vector(-XP, Y1, ZTop)));
         s = append(s, mkBox(context, id + "fTop", vector(-XPo, Y0, ZTB), vector(XPo, Y1, ZTop)));
@@ -187,6 +188,8 @@ export const zFlexurePrototype = defineFeature(function(context is Context, id i
         s = append(s, mkBox(context, id + "cKey", vector(-8, 27, 23.5), vector(8, Y0 + 0.5, 71)));
         s = append(s, mkBox(context, id + "cWing", vector(7.5, Y0, 44), vector(55, Y1, 52)));
         s = append(s, mkBox(context, id + "cArm", vector(24, -10, 44), vector(50, Y0 + 0.5, 52)));
+        // stop tab on the arm: caught by the Z stopper (10 wide x 6 thick, holds a stalled-motor push)
+        s = append(s, mkBox(context, id + "cTab", vector(26, -19, 45), vector(36, -9.5, 51)));
 
         const mountZ = [30, 48, 64];
         var mh = [];
@@ -205,11 +208,11 @@ export const zFlexurePrototype = defineFeature(function(context is Context, id i
         {
             mh = append(mh, Zh(p[0], p[1], -1, 5, dIns));
         }
-        // motor bracket screws from below (counterbored)
-        for (var y in [-2, 18])
+        // motor bracket and Z stopper screws from below (counterbored)
+        for (var p in [[55.5, -2], [55.5, 18], [27, -20], [35, -20]])
         {
-            mh = append(mh, Zh(55.5, y, -1, 7, dC));
-            mh = append(mh, Zh(55.5, y, -1, cb, dCB));
+            mh = append(mh, Zh(p[0], p[1], -1, 7, dC));
+            mh = append(mh, Zh(p[0], p[1], -1, cb, dCB));
         }
         partM(context, id + "mono", s, mh, [], "Z flexure monolith", cFlex, mat);
 
@@ -248,6 +251,33 @@ export const zFlexurePrototype = defineFeature(function(context is Context, id i
         partM(context, id + "brk", [mkBox(context, id + "brP", vector(23, -7, 68), vector(59, 23, 72)),
                     mkBox(context, id + "brL", vector(52, -7, 6), vector(59, 23, 68.5))],
             bh, [], "Motor bracket", cBr, mat);
+
+        // ================= Z STOPPER =================
+        // C-frame in front of the carrier tab (tab z 45..51 at nominal). Solid jaw faces at -11 / +11 mm, inside the
+        // built-in ear stops (+-11.5). M3 stop screws in inserts, tips set to -10.3 / +10.3 mm, locked with a nut.
+        const zTabLo = 45;
+        const zTabHi = 51;
+        const tAdj = 10.3;
+        const tHard = 11;
+        var sh = [];
+        for (var x in [27, 35])
+        {
+            sh = append(sh, Zh(x, -20, 5, 14, dIns));
+        }
+        sh = append(sh, Zh(31, -16.5, zTabLo - tHard - 6, zTabLo - tHard + 0.5, dIns));
+        sh = append(sh, Zh(31, -16.5, zTabHi + tHard - 0.5, zTabHi + tHard + 6, dIns));
+        partM(context, id + "stop", [mkBox(context, id + "stF", vector(23, -26, 6), vector(39, -13, 14)),
+                    mkBox(context, id + "stP", vector(24, -26, 13.5), vector(38, -21, zTabHi + tHard + 5)),
+                    mkBox(context, id + "stL", vector(24, -21.5, zTabLo - tHard - 5), vector(38, -14, zTabLo - tHard)),
+                    mkBox(context, id + "stU", vector(24, -21.5, zTabHi + tHard), vector(38, -14, zTabHi + tHard + 5))],
+            sh, [], "Z stopper", color(0.85, 0.20, 0.20), mat);
+        const cScrew = color(0.6, 0.6, 0.65);
+        part(context, id + "ssL", [mkCyl(context, id + "ssLs", vector(31, -16.5, zTabLo - tHard - 7), vector(31, -16.5, zTabLo - tAdj), 1.5),
+                    mkCyl(context, id + "ssLh", vector(31, -16.5, zTabLo - tHard - 10), vector(31, -16.5, zTabLo - tHard - 7), 2.75)],
+            [], [], "Stop screw M3 x 10, lower (tip at -10.3 mm)", cScrew);
+        part(context, id + "ssU", [mkCyl(context, id + "ssUs", vector(31, -16.5, zTabHi + tAdj), vector(31, -16.5, zTabHi + tHard + 7), 1.5),
+                    mkCyl(context, id + "ssUh", vector(31, -16.5, zTabHi + tHard + 7), vector(31, -16.5, zTabHi + tHard + 10), 2.75)],
+            [], [], "Stop screw M3 x 10, upper (tip at +10.3 mm)", cScrew);
 
         // ================= BOUGHT PARTS (placeholders) =================
         part(context, id + "mot", [mkBox(context, id + "motB", vector(MX - 14, MY - 14, 72), vector(MX + 14, MY + 14, 106)),

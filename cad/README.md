@@ -82,8 +82,8 @@ front-right, beside the column.
 
 | | v2 multi-part (Part Studio 1, PETG) | Prototype (monolithic) |
 |---|---|---|
-| Made parts | 35 (11 printed structure + 8 blades + 16 clamp bars) | **3** (flexure monolith, lens mount, motor bracket) |
-| Fasteners | ~67 screws, 59 inserts, 3 dowels | **13 screws, 13 inserts** |
+| Made parts | 35 (11 printed structure + 8 blades + 16 clamp bars) | **4** (flexure monolith, lens mount, motor bracket, Z stopper) |
+| Fasteners | ~67 screws, 59 inserts, 3 dowels | **17 screws, 17 inserts, 2 nuts** |
 | Envelope (x × y × z) | 116 × 150 × 80 mm (1.39 L) | 150 × 74 × 100 mm, motor to z 106 (1.18 L); footprint −36% |
 | Blades | reinforced (1.2 mm hinges, 4 mm middle), 65 mm free | plain, 48 mm free: 0.6 mm PETG-CF / 0.8 mm PETG |
 | Stress at ±10 mm | 8 MPa (0.41%) | 9.6 MPa (0.39%) PETG-CF 0.6 mm / 10.9 MPa (0.52%) PETG 0.8 mm |
@@ -91,7 +91,7 @@ front-right, beside the column.
 | Nut load (3.6 N column + carrier) | always down | 2.1–5.1 N (PETG-CF) / 0.5–6.7 N (PETG), always down → plain nut |
 | Support stiffness kept at full travel | 99% | ≈60% (plain blades) |
 | Intermediate body | slaved 2:1 by lever | floating trusses (sit at half travel by symmetry) |
-| End stops | none | built in at ±11.5 mm (ears hit the frame stubs) |
+| End stops | none | Z stopper: adjustable M3 stop screws at ±10.3 mm, solid jaw faces at ±11 mm; built-in ear stops at ±11.5 mm as last backup |
 | Column | passes through the stage centre | clamped in a split nose 36 mm in front of the flexure: static pitch sag ≈0.12° (constant, shim out) |
 
 Print: lying on the back face (y = 46), PETG, 0.4 mm nozzle, blades = 2 perimeters, thin-wall detection on,
@@ -103,6 +103,14 @@ flexure (front face y = 27, z 23.5–71) fits a 16.3 mm groove in the mount's ba
 carrier (x = 0; z = 30, 48, 64; counterbored) into heat-set inserts in the mount. Print the mount standing on its bottom
 face (bore vertical).
 
+Z stopper (separate, red): C-frame bolted to the front platform (2 × M3 × 12 from below into inserts) around a
+10 × 6 mm tab on the carrier arm. Two M3 × 12 stop screws in heat-set inserts in the jaws, tips set to ±10.3 mm
+(0.3 mm past the ±10 mm working travel) and locked with an M3 nut; the jaw faces themselves stop the carrier at ±11 mm
+if a screw backs out. At ±11 mm the 0.6 mm PETG-CF blades see 0.43% strain, so the flexure cannot be overbent by
+hand, by the motor or in transport. The stop is sized for a stalled-motor push (~90 N on the tab ≈ 14 MPa), but still
+set the motor current low and use soft limits/homing so the motor never grinds against it. Assembly
+"Z Prototype assembly" holds all 15 parts of the prototype Part Studio, fixed in their modelled positions.
+
 Bought: NEMA 11 external lead-screw stepper (~34 mm body, 1 mm lead or finer, Ø6 screw ≥ 60 mm) with flange nut
 (nut bore Ø10.5 and 2 × M3 at 15 mm in the arm: match your nut); 2 × M3 × 35 column clamp, 2 × M3 nut, 2 × M3 × 12
-bracket (from below), 4 × M2.5 × 6 motor; 3 × M3 × 20 lens mount; 13 × M3 heat-set inserts (2 clamp, 3 lens mount, 2 nut, 2 bracket, 4 mounting from below).
+bracket (from below), 4 × M2.5 × 6 motor; 3 × M3 × 20 lens mount; 2 × M3 × 12 stopper base + 2 × M3 × 12 stop screws + 2 × M3 nuts; 17 × M3 heat-set inserts (2 clamp, 3 lens mount, 2 nut, 2 bracket, 4 stopper, 4 mounting from below).

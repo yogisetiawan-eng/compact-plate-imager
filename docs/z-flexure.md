@@ -18,7 +18,7 @@ Interactive model: `zflexure.html` (claude.ai artifact "Z Flexure 20 mm"). Sizin
 | Z stiffness | 0.25 N/mm (2.5 N at ±10 mm) | 0.13 N/mm |
 | Lateral stiffness | 2,345 / 22,600 N/mm (424 / 1,318 Hz) | 2,797 / 22,500 N/mm |
 | Arc error | 375 µm per stage, ≈4 µm residual with 1% mismatch | same |
-| Drive | NEMA 8 + M4 × 0.5 lead screw, anti-backlash nut, 1.2 mNm | same |
+| Drive | NEMA 8 + M4 × 0.5 lead screw, anti-backlash nut, 1.4 mNm | same |
 | Step | 2.5 µm full, 0.16 µm at 1/16 | same |
 
 Moving mass 0.33 kg and design stress 300 MPa are assumptions to confirm.

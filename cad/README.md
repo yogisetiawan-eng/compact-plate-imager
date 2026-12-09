@@ -66,7 +66,14 @@ two screws each. Tilt stiffness drops to (40/50)² = 0.64 of the 50 mm level spa
 # Prototype: monolithic Z flexure (`z_flexure_prototype.fs`)
 
 Part Studio **"Z Prototype (monolithic)"** in the same Onshape document, feature **Z Flexure Prototype**
-(parameters: blade thickness, default 0.8 mm; show optical column). Same ±10 mm travel.
+(parameters: print material PETG-CF / PETG, blade thickness, show optical column). Same ±10 mm travel.
+
+**Material: PETG-CF (default).** Blades 0.6 mm thick (set in the feature; 0.8 mm for plain PETG). With a Bambu-class
+PETG-CF (E ≈ 2.46 GPa X-Y): 9.6 MPa / 0.39% strain at ±10 mm, ±1.5 N spring → nut load 2.1–5.1 N, always down.
+With a high-modulus grade (E ≈ 4.9 GPa): 19 MPa, ±3.1 N, still always down. Print the monolith on its back face so
+the blades bend along the extrusion lines (CF Z-modulus is about half the X-Y value); hardened 0.4 mm nozzle; check
+the slicer shows each blade as a continuous wall. Flex one test blade ±5 mm a few hundred times before the full print.
+Material is assigned to the printed parts (PETG-CF 1.30 g/cm³): monolith 0.139 kg solid.
 
 Concept: one planar, symmetric, folded compound parallelogram printed as a single PETG part, standing 30 mm behind
 the column (profile in XZ, 16 mm deep in Y). Frame, 8 blades (48 × 16 × 0.8 mm), 2 floating trusses and the carrier
@@ -78,10 +85,10 @@ front-right, beside the column.
 | Made parts | 35 (11 printed structure + 8 blades + 16 clamp bars) | **3** (flexure monolith, lens mount, motor bracket) |
 | Fasteners | ~67 screws, 59 inserts, 3 dowels | **13 screws, 13 inserts** |
 | Envelope (x × y × z) | 116 × 150 × 80 mm (1.39 L) | 150 × 74 × 100 mm, motor to z 106 (1.18 L); footprint −36% |
-| Blades | reinforced (1.2 mm hinges, 4 mm middle), 65 mm free | plain 0.8 mm, 48 mm free |
-| Stress at ±10 mm | 8 MPa (0.41%) | 10.9 MPa (0.52%) |
-| Z stiffness | 0.285 N/mm | 0.311 N/mm (±3.1 N at ±10 mm) |
-| Nut load (3.6 N column + carrier) | always down | 0.5–6.7 N, always down → plain nut, no backlash |
+| Blades | reinforced (1.2 mm hinges, 4 mm middle), 65 mm free | plain, 48 mm free: 0.6 mm PETG-CF / 0.8 mm PETG |
+| Stress at ±10 mm | 8 MPa (0.41%) | 9.6 MPa (0.39%) PETG-CF 0.6 mm / 10.9 MPa (0.52%) PETG 0.8 mm |
+| Z stiffness | 0.285 N/mm | 0.15 N/mm PETG-CF 0.6 mm / 0.31 N/mm PETG 0.8 mm |
+| Nut load (3.6 N column + carrier) | always down | 2.1–5.1 N (PETG-CF) / 0.5–6.7 N (PETG), always down → plain nut |
 | Support stiffness kept at full travel | 99% | ≈60% (plain blades) |
 | Intermediate body | slaved 2:1 by lever | floating trusses (sit at half travel by symmetry) |
 | End stops | none | built in at ±11.5 mm (ears hit the frame stubs) |

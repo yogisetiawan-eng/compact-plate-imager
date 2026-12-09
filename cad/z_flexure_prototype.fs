@@ -2,14 +2,22 @@ FeatureScript 3132;
 import(path : "onshape/std/common.fs", version : "3132.0");
 
 // Compact Plate Imager - Z flexure PROTOTYPE (simpler, fewer parts, more compact), +-10 mm travel.
-// One printed PETG monolith: frame + 8 integral blades + 2 floating trusses + carrier (mount key + nut arm).
+// One printed PETG-CF (or PETG) monolith: frame + 8 integral blades + 2 floating trusses + carrier (mount key + nut arm).
 // Planar symmetric folded compound parallelogram (profile in XZ, extruded 16 mm in Y), sitting behind the column.
-// Print it lying on its back face (y = 46) : every blade is a vertical 0.8 mm wall, no supports.
+// Print it lying on its back face (y = 46) : every blade is a vertical wall (0.6 mm PETG-CF / 0.8 mm PETG), no supports.
 // Separate printed parts: swappable lens mount (split clamp, 3 x M3 from the carrier back) and an L motor bracket.
 // Bought: NEMA 11 external lead-screw stepper (motor face down) + nut.
 // All dimensions in mm. Column axis = Z at x = y = 0, nominal (Z = 0) position.
 
-const T_BOUNDS = { (millimeter) : [0.4, 0.8, 2.0] } as LengthBoundSpec;
+const T_BOUNDS = { (millimeter) : [0.4, 0.6, 2.0] } as LengthBoundSpec;
+
+export enum PrintMaterial
+{
+    annotation { "Name" : "PETG-CF (blades 0.6 mm)" }
+    PETG_CF,
+    annotation { "Name" : "PETG (blades 0.8 mm)" }
+    PETG
+}
 
 function mkBox(context is Context, id is Id, c1 is Vector, c2 is Vector) returns Query
 {
@@ -68,6 +76,11 @@ function makeTools(context is Context, id is Id, specs is array) returns array
 
 function part(context is Context, id is Id, solids is array, specs is array, extra is array, name is string, col is Color)
 {
+    partM(context, id, solids, specs, extra, name, col, undefined);
+}
+
+function partM(context is Context, id is Id, solids is array, specs is array, extra is array, name is string, col is Color, mat)
+{
     const q = qUnion(solids);
     if (size(solids) > 1)
     {
@@ -81,12 +94,19 @@ function part(context is Context, id is Id, solids is array, specs is array, ext
     }
     setProperty(context, { "entities" : q, "propertyType" : PropertyType.NAME, "value" : name });
     setProperty(context, { "entities" : q, "propertyType" : PropertyType.APPEARANCE, "value" : col });
+    if (mat != undefined)
+    {
+        setProperty(context, { "entities" : q, "propertyType" : PropertyType.MATERIAL, "value" : mat });
+    }
 }
 
 annotation { "Feature Type Name" : "Z Flexure Prototype", "Feature Type Description" : "Monolithic printed 20 mm Z flexure + motor for the compact plate imager" }
 export const zFlexurePrototype = defineFeature(function(context is Context, id is Id, definition is map)
     precondition
     {
+        annotation { "Name" : "Print material" }
+        definition.printMaterial is PrintMaterial;
+
         annotation { "Name" : "Blade thickness" }
         isLength(definition.thickness, T_BOUNDS);
 
@@ -120,7 +140,16 @@ export const zFlexurePrototype = defineFeature(function(context is Context, id i
         const dCB = 6.2;              // M3 counterbore
         const cb = 3.2;
 
-        const cFlex = color(0.95, 0.55, 0.15);
+        // printed-part material (density for mass properties); PETG-CF datasheets list ~1.29-1.34 g/cm3
+        var mat = material("PETG-CF", 1.30 * gram / centimeter ^ 3);
+        var cFlex = color(0.36, 0.37, 0.40);
+        var cMount = color(0.50, 0.51, 0.55);
+        if (definition.printMaterial == PrintMaterial.PETG)
+        {
+            mat = material("PETG", 1.27 * gram / centimeter ^ 3);
+            cFlex = color(0.95, 0.55, 0.15);
+            cMount = color(0.95, 0.75, 0.35);
+        }
         const cBr = color(0.30, 0.50, 0.90);
         const cBlack = color(0.1, 0.1, 0.12);
 
@@ -182,7 +211,7 @@ export const zFlexurePrototype = defineFeature(function(context is Context, id i
             mh = append(mh, Zh(55.5, y, -1, 7, dC));
             mh = append(mh, Zh(55.5, y, -1, cb, dCB));
         }
-        part(context, id + "mono", s, mh, [], "Z flexure monolith (PETG)", cFlex);
+        partM(context, id + "mono", s, mh, [], "Z flexure monolith", cFlex, mat);
 
         // ================= LENS MOUNT (swappable) =================
         // split clamp for the C-mount body (Ø36) and tube lens (Ø30); print standing on its bottom face
@@ -202,8 +231,8 @@ export const zFlexurePrototype = defineFeature(function(context is Context, id i
         }
         const slit = mkBox(context, id + "slit", vector(-0.75, -29, 20), vector(0.75, -17.5, 72));
         const groove = mkBox(context, id + "groove", vector(-8.15, 27, 20), vector(8.15, 29, 72));
-        part(context, id + "lmount", [mkBox(context, id + "lmountB", vector(-22, -28, 21), vector(22, 28.5, 71))],
-            lh, [slit, groove], "Lens mount (PETG)", color(0.95, 0.75, 0.35));
+        partM(context, id + "lmount", [mkBox(context, id + "lmountB", vector(-22, -28, 21), vector(22, 28.5, 71))],
+            lh, [slit, groove], "Lens mount", cMount, mat);
 
         // ================= MOTOR BRACKET =================
         var bh = [];
@@ -216,9 +245,9 @@ export const zFlexurePrototype = defineFeature(function(context is Context, id i
         {
             bh = append(bh, Zh(55.5, y, 5, 14, dIns));
         }
-        part(context, id + "brk", [mkBox(context, id + "brP", vector(23, -7, 68), vector(59, 23, 72)),
+        partM(context, id + "brk", [mkBox(context, id + "brP", vector(23, -7, 68), vector(59, 23, 72)),
                     mkBox(context, id + "brL", vector(52, -7, 6), vector(59, 23, 68.5))],
-            bh, [], "Motor bracket", cBr);
+            bh, [], "Motor bracket", cBr, mat);
 
         // ================= BOUGHT PARTS (placeholders) =================
         part(context, id + "mot", [mkBox(context, id + "motB", vector(MX - 14, MY - 14, 72), vector(MX + 14, MY + 14, 106)),
@@ -239,4 +268,4 @@ export const zFlexurePrototype = defineFeature(function(context is Context, id i
             part(context, id + "rO10", [mkCyl(context, id + "obj10", vector(0, 0, 86), vector(0, 0, 120.4), 10)], [], [], "REF RMS10X", cRef);
             part(context, id + "rO2", [mkCyl(context, id + "obj2", vector(-26, 0, 86), vector(-26, 0, 125.2), 10)], [], [], "REF PLN2X", cRef);
         }
-    }, { thickness : 0.8 * millimeter, showColumn : true });
+    }, { printMaterial : PrintMaterial.PETG_CF, thickness : 0.6 * millimeter, showColumn : true });

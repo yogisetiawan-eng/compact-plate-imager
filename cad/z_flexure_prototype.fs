@@ -1,0 +1,213 @@
+FeatureScript 3132;
+import(path : "onshape/std/common.fs", version : "3132.0");
+
+// Compact Plate Imager - Z flexure PROTOTYPE (simpler, fewer parts, more compact), +-10 mm travel.
+// One printed PETG monolith: frame + 8 integral blades + 2 floating trusses + carrier with column clamp + nut arm.
+// Planar symmetric folded compound parallelogram (profile in XZ, extruded 16 mm in Y), sitting behind the column.
+// Print it lying on its back face (y = 46) : every blade is a vertical 0.8 mm wall, no supports.
+// Second printed part: an L motor bracket. Bought: NEMA 11 external lead-screw stepper (motor face down) + nut.
+// All dimensions in mm. Column axis = Z at x = y = 0, nominal (Z = 0) position.
+
+const T_BOUNDS = { (millimeter) : [0.4, 0.8, 2.0] } as LengthBoundSpec;
+
+function mkBox(context is Context, id is Id, c1 is Vector, c2 is Vector) returns Query
+{
+    fCuboid(context, id, { "corner1" : c1 * millimeter, "corner2" : c2 * millimeter });
+    return qCreatedBy(id, EntityType.BODY);
+}
+
+function mkCyl(context is Context, id is Id, bottom is Vector, top is Vector, r is number) returns Query
+{
+    fCylinder(context, id, { "bottomCenter" : bottom * millimeter, "topCenter" : top * millimeter, "radius" : r * millimeter });
+    return qCreatedBy(id, EntityType.BODY);
+}
+
+function Zh(x is number, y is number, lo is number, hi is number, d is number) returns map
+{
+    return { "ax" : "z", "x" : x, "y" : y, "lo" : lo, "hi" : hi, "d" : d };
+}
+
+function Xh(y is number, z is number, lo is number, hi is number, d is number) returns map
+{
+    return { "ax" : "x", "y" : y, "z" : z, "lo" : lo, "hi" : hi, "d" : d };
+}
+
+function makeTools(context is Context, id is Id, specs is array) returns array
+{
+    var out = [];
+    for (var i = 0; i < size(specs); i += 1)
+    {
+        const s = specs[i];
+        var a;
+        var b;
+        if (s.ax == "z")
+        {
+            a = vector(s.x, s.y, s.lo);
+            b = vector(s.x, s.y, s.hi);
+        }
+        else
+        {
+            a = vector(s.lo, s.y, s.z);
+            b = vector(s.hi, s.y, s.z);
+        }
+        out = append(out, mkCyl(context, id + ("t" ~ i), a, b, s.d / 2));
+    }
+    return out;
+}
+
+function part(context is Context, id is Id, solids is array, specs is array, extra is array, name is string, col is Color)
+{
+    const q = qUnion(solids);
+    if (size(solids) > 1)
+    {
+        opBoolean(context, id + "u", { "tools" : q, "operationType" : BooleanOperationType.UNION });
+    }
+    var tools = makeTools(context, id + "h", specs);
+    tools = concatenateArrays([tools, extra]);
+    if (size(tools) > 0)
+    {
+        opBoolean(context, id + "c", { "tools" : qUnion(tools), "targets" : q, "operationType" : BooleanOperationType.SUBTRACTION });
+    }
+    setProperty(context, { "entities" : q, "propertyType" : PropertyType.NAME, "value" : name });
+    setProperty(context, { "entities" : q, "propertyType" : PropertyType.APPEARANCE, "value" : col });
+}
+
+annotation { "Feature Type Name" : "Z Flexure Prototype", "Feature Type Description" : "Monolithic printed 20 mm Z flexure + motor for the compact plate imager" }
+export const zFlexurePrototype = defineFeature(function(context is Context, id is Id, definition is map)
+    precondition
+    {
+        annotation { "Name" : "Blade thickness" }
+        isLength(definition.thickness, T_BOUNDS);
+
+        annotation { "Name" : "Show optical column (reference)" }
+        definition.showColumn is boolean;
+    }
+    {
+        const t = definition.thickness / millimeter;
+        const hb = t / 2;
+
+        // ---- layout (mm)
+        const Y0 = 30;                // slab front face (behind the column; clears the turret, r 27 at x -13)
+        const Y1 = 46;                // slab back face  -> blade width 16
+        const XR = 13;                // blade root line (carrier ears / frame stubs)
+        const XT = 61;                // truss inner face -> blade free length 48
+        const XTo = 67;               // truss outer face
+        const XP = 69;                // frame post inner face
+        const XPo = 75;               // frame post outer face
+        const ZLo = 14;               // lower outer blade
+        const ZLi = 28;               // lower inner blade
+        const ZUi = 72;               // upper inner blade (44 mm above the lower one)
+        const ZUo = 86;               // upper outer blade
+        const ZTB = 94;               // top bar underside
+        const ZTop = 100;             // top bar top
+        const MX = 37;                // lead screw / motor axis
+        const MY = 8;
+
+        // fasteners
+        const dIns = 4.0;             // M3 heat-set insert
+        const dC = 3.4;               // M3 clearance
+        const dCB = 6.2;              // M3 counterbore
+        const cb = 3.2;
+
+        const cFlex = color(0.95, 0.55, 0.15);
+        const cBr = color(0.30, 0.50, 0.90);
+        const cBlack = color(0.1, 0.1, 0.12);
+
+        // ================= MONOLITH =================
+        var s = [];
+        // frame: base under the slab, front-right platform, posts, top bar, centre drop, root stubs
+        s = append(s, mkBox(context, id + "fBase", vector(-XPo, Y0, 0), vector(XPo, Y1, 6)));
+        s = append(s, mkBox(context, id + "fPlat", vector(22, -12, 0), vector(62, Y0 + 0.5, 6)));
+        s = append(s, mkBox(context, id + "fPR", vector(XP, Y0, 0), vector(XPo, Y1, ZTop)));
+        s = append(s, mkBox(context, id + "fPL", vector(-XPo, Y0, 0), vector(-XP, Y1, ZTop)));
+        s = append(s, mkBox(context, id + "fTop", vector(-XPo, Y0, ZTB), vector(XPo, Y1, ZTop)));
+        s = append(s, mkBox(context, id + "fDrop", vector(-XR, Y0, 87.5), vector(XR, Y1, ZTB + 0.5)));
+        for (var sx in [1, -1])
+        {
+            const nm = sx > 0 ? "R" : "L";
+            s = append(s, mkBox(context, id + ("fSl" ~ nm), vector(sx * 9, Y0, 5.5), vector(sx * XR, Y1, ZLo + hb)));
+            s = append(s, mkBox(context, id + ("fSu" ~ nm), vector(sx * 9, Y0, ZUo - hb), vector(sx * XR, Y1, 88)));
+            // floating truss (intermediate body, moves half the carrier travel)
+            s = append(s, mkBox(context, id + ("tr" ~ nm), vector(sx * XT, Y0, ZLo - 1.4), vector(sx * XTo, Y1, ZUo + 1.4)));
+            // carrier ears (inner blade roots)
+            s = append(s, mkBox(context, id + ("eL" ~ nm), vector(sx * 7.5, Y0, ZLi - 2), vector(sx * XR, Y1, ZLi + 2)));
+            s = append(s, mkBox(context, id + ("eU" ~ nm), vector(sx * 7.5, Y0, ZUi - 2), vector(sx * XR, Y1, ZUi + 2)));
+            // four blades per side, 48 x 16 x t, overlapping 0.5 into their roots
+            var k = 0;
+            for (var zb in [ZLo, ZLi, ZUi, ZUo])
+            {
+                s = append(s, mkBox(context, id + ("b" ~ nm ~ k), vector(sx * (XR - 0.5), Y0, zb - hb), vector(sx * (XT + 0.5), Y1, zb + hb)));
+                k += 1;
+            }
+        }
+        // carrier: block in the slab, nose with the column clamp in front, wing + arm for the lead-screw nut
+        s = append(s, mkBox(context, id + "cBlk", vector(-8, Y0, 23.5), vector(8, Y1, 76)));
+        s = append(s, mkBox(context, id + "cCon", vector(-8, 28.5, 23.5), vector(8, Y0 + 0.5, 71)));
+        s = append(s, mkBox(context, id + "cNose", vector(-22, -28, 21), vector(22, 29, 71)));
+        s = append(s, mkBox(context, id + "cWing", vector(7.5, Y0, 44), vector(55, Y1, 52)));
+        s = append(s, mkBox(context, id + "cArm", vector(24, -10, 44), vector(50, Y0 + 0.5, 52)));
+
+        var mh = [];
+        // column bore: C-mount body below z 39.5, tube lens above
+        mh = append(mh, Zh(0, 0, 20, 39.5, 36.2));
+        mh = append(mh, Zh(0, 0, 39.4, 73, 30.2));
+        // clamp screws across the slit (M3 x 30 from -x, insert on +x)
+        for (var z in [30, 62])
+        {
+            mh = append(mh, Xh(-23, z, -23, 14, dC));
+            mh = append(mh, Xh(-23, z, -23, -22 + cb, dCB));
+            mh = append(mh, Xh(-23, z, 14, 23, dIns));
+        }
+        // lead-screw nut: bore + 2 x M3 inserts for the flange (match your nut)
+        mh = append(mh, Zh(MX, MY, 43, 53, 10.5));
+        mh = append(mh, Zh(MX - 7.5, MY, 43, 53, dIns));
+        mh = append(mh, Zh(MX + 7.5, MY, 43, 53, dIns));
+        // module mounting: M3 inserts from below
+        for (var p in [[72, 38], [-72, 38], [-40, 38], [40, -8]])
+        {
+            mh = append(mh, Zh(p[0], p[1], -1, 5, dIns));
+        }
+        // motor bracket screws from below (counterbored)
+        for (var y in [-2, 18])
+        {
+            mh = append(mh, Zh(55.5, y, -1, 7, dC));
+            mh = append(mh, Zh(55.5, y, -1, cb, dCB));
+        }
+        const slit = mkBox(context, id + "slit", vector(-0.75, -29, 20), vector(0.75, -17.5, 72));
+        part(context, id + "mono", s, mh, [slit], "Z flexure monolith (PETG)", cFlex);
+
+        // ================= MOTOR BRACKET =================
+        var bh = [];
+        bh = append(bh, Zh(MX, MY, 67, 73, 22.4));
+        for (var p in [[11.5, 11.5], [-11.5, 11.5], [11.5, -11.5], [-11.5, -11.5]])
+        {
+            bh = append(bh, Zh(MX + p[0], MY + p[1], 67, 73, 2.9));
+        }
+        for (var y in [-2, 18])
+        {
+            bh = append(bh, Zh(55.5, y, 5, 14, dIns));
+        }
+        part(context, id + "brk", [mkBox(context, id + "brP", vector(23, -7, 68), vector(59, 23, 72)),
+                    mkBox(context, id + "brL", vector(52, -7, 6), vector(59, 23, 68.5))],
+            bh, [], "Motor bracket", cBr);
+
+        // ================= BOUGHT PARTS (placeholders) =================
+        part(context, id + "mot", [mkBox(context, id + "motB", vector(MX - 14, MY - 14, 72), vector(MX + 14, MY + 14, 106)),
+                    mkCyl(context, id + "motP", vector(MX, MY, 70), vector(MX, MY, 72.5), 11)],
+            [], [], "NEMA 11 external lead-screw stepper (placeholder)", cBlack);
+        part(context, id + "scr", [mkCyl(context, id + "scrC", vector(MX, MY, 16), vector(MX, MY, 70), 3)], [], [], "Lead screw (placeholder)", color(0.6, 0.6, 0.65));
+        part(context, id + "nut", [mkCyl(context, id + "nutF", vector(MX, MY, 52), vector(MX, MY, 55.4), 8.9),
+                    mkCyl(context, id + "nutB", vector(MX, MY, 33), vector(MX, MY, 52.5), 5.1)],
+            [], [], "Lead nut (placeholder)", color(0.75, 0.6, 0.3));
+
+        if (definition.showColumn)
+        {
+            const cRef = color(0.2, 0.2, 0.22);
+            part(context, id + "rCam", [mkBox(context, id + "cam", vector(-19, -19, 17), vector(19, 19, 18.6))], [], [], "REF HQ camera", color(0.12, 0.5, 0.25));
+            part(context, id + "rCm", [mkCyl(context, id + "cmount", vector(0, 0, 18.6), vector(0, 0, 39.5), 18)], [], [], "REF C-mount body", cRef);
+            part(context, id + "rLens", [mkCyl(context, id + "lens", vector(0, 0, 39.5), vector(0, 0, 80), 15)], [], [], "REF tube lens CIL536", cBlack);
+            part(context, id + "rTur", [mkCyl(context, id + "turret", vector(-13, 0, 82.5), vector(-13, 0, 86), 27)], [], [], "REF turret", cRef);
+            part(context, id + "rO10", [mkCyl(context, id + "obj10", vector(0, 0, 86), vector(0, 0, 120.4), 10)], [], [], "REF RMS10X", cRef);
+            part(context, id + "rO2", [mkCyl(context, id + "obj2", vector(-26, 0, 86), vector(-26, 0, 125.2), 10)], [], [], "REF PLN2X", cRef);
+        }
+    }, { thickness : 0.8 * millimeter, showColumn : true });

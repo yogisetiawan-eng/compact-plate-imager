@@ -60,3 +60,36 @@ The slots let the carrier and intermediate pins slide along the lever as it rota
 
 Free blade length (65 mm) and therefore stress and stiffness are unchanged; the clamp ends grew from 10 to 15 mm for
 two screws each. Tilt stiffness drops to (40/50)² = 0.64 of the 50 mm level spacing.
+
+---
+
+# Prototype: monolithic Z flexure (`z_flexure_prototype.fs`)
+
+Part Studio **"Z Prototype (monolithic)"** in the same Onshape document, feature **Z Flexure Prototype**
+(parameters: blade thickness, default 0.8 mm; show optical column). Same ±10 mm travel.
+
+Concept: one planar, symmetric, folded compound parallelogram printed as a single PETG part, standing 30 mm behind
+the column (profile in XZ, 16 mm deep in Y). Frame, 8 blades (48 × 16 × 0.8 mm), 2 floating trusses and the carrier
+(column clamp + nut arm) are one body; no blade clamps, no slaving lever. Motor sits face-down on an L bracket at the
+front-right, beside the column.
+
+| | v2 multi-part (Part Studio 1, PETG) | Prototype (monolithic) |
+|---|---|---|
+| Made parts | 35 (11 printed structure + 8 blades + 16 clamp bars) | **2** (monolith + motor bracket) |
+| Fasteners | ~67 screws, 59 inserts, 3 dowels | **10 screws, 10 inserts** |
+| Envelope (x × y × z) | 116 × 150 × 80 mm (1.39 L) | 150 × 74 × 100 mm, motor to z 106 (1.18 L); footprint −36% |
+| Blades | reinforced (1.2 mm hinges, 4 mm middle), 65 mm free | plain 0.8 mm, 48 mm free |
+| Stress at ±10 mm | 8 MPa (0.41%) | 10.9 MPa (0.52%) |
+| Z stiffness | 0.285 N/mm | 0.311 N/mm (±3.1 N at ±10 mm) |
+| Nut load (3.6 N column + carrier) | always down | 0.5–6.7 N, always down → plain nut, no backlash |
+| Support stiffness kept at full travel | 99% | ≈60% (plain blades) |
+| Intermediate body | slaved 2:1 by lever | floating trusses (sit at half travel by symmetry) |
+| End stops | none | built in at ±11.5 mm (ears hit the frame stubs) |
+| Column | passes through the stage centre | clamped in a split nose 36 mm in front of the flexure: static pitch sag ≈0.12° (constant, shim out) |
+
+Print: lying on the back face (y = 46), PETG, 0.4 mm nozzle, blades = 2 perimeters, thin-wall detection on,
+footprint 150 × 100 mm, 74 mm tall, no supports. The Ø36 bore prints as a horizontal hole; the clamp slit sits at its top.
+
+Bought: NEMA 11 external lead-screw stepper (~34 mm body, 1 mm lead or finer, Ø6 screw ≥ 60 mm) with flange nut
+(nut bore Ø10.5 and 2 × M3 at 15 mm in the arm: match your nut); 2 × M3 × 35 column clamp, 2 × M3 nut, 2 × M3 × 12
+bracket (from below), 4 × M2.5 × 6 motor; 10 × M3 heat-set inserts (2 clamp, 2 nut, 2 bracket, 4 mounting from below).

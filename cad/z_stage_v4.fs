@@ -337,6 +337,10 @@ export const zStageV4 = defineFeature(function(context is Context, id is Id, def
         {
             lh = append(lh, Yh(pt[0], pt[1], 17, 24, dIns));
         }
+        for (var pt in [[16, -21], [16, 19], [-12, -21], [-12, 19]])
+        {
+            lh = append(lh, Zh(pt[0], pt[1], zC1 - 6, zC1 + 1, dIns));          // M3 inserts for the objective turret base
+        }
         const slit = mkBox(context, id + "slit", vector(-0.75, -28, zC0 - 1), vector(0.75, -17.5, zC1 + 1));
         partM(context, id + "lm", [mkBox(context, id + "lmB", vector(-23, -W, zC0), vector(23, 23, zC1))],
             lh, [slit], "Lens mount", cMount, mat);
@@ -372,8 +376,5 @@ export const zStageV4 = defineFeature(function(context is Context, id is Id, def
             partM(context, id + "rCam", [mkBox(context, id + "cam", vector(-19, -19, 17), vector(19, 19, 18.6))], [], [], "REF HQ camera", color(0.12, 0.5, 0.25), undefined);
             partM(context, id + "rCm", [mkCyl(context, id + "cmount", vector(0, 0, 18.6), vector(0, 0, 39.5), 18)], [], [], "REF C-mount body", cRef, undefined);
             partM(context, id + "rLens", [mkCyl(context, id + "lens", vector(0, 0, 39.5), vector(0, 0, 80), 15)], [], [], "REF tube lens CIL536", cBlack, undefined);
-            partM(context, id + "rTur", [mkCyl(context, id + "turret", vector(-13, 0, 82.5), vector(-13, 0, 86), 27)], [], [], "REF turret", cRef, undefined);
-            partM(context, id + "rO10", [mkCyl(context, id + "obj10", vector(0, 0, 86), vector(0, 0, 120.4), 10)], [], [], "REF RMS10X", cRef, undefined);
-            partM(context, id + "rO2", [mkCyl(context, id + "obj2", vector(-26, 0, 86), vector(-26, 0, 125.2), 10)], [], [], "REF PLN2X", cRef, undefined);
         }
     }, { version : StageMaterial.PETG, drive : DriveType.NONCAPTIVE, showColumn : true });

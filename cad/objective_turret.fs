@@ -1,0 +1,209 @@
+FeatureScript 3132;
+import(path : "onshape/std/common.fs", version : "3132.0");
+
+// Compact Plate Imager - passive 2-position objective turret (RMS10X Thorlabs + PLN2X Olympus).
+// Sits on the Z stage v4 lens mount (same coordinates: optical axis = Z at x = y = 0, objective shoulders at z 86,
+// focus at z ~131 for both, parfocal 45 mm). No motor:
+//  - Pivot P = (-21, 0), vertical: M4 shoulder screw (Ø5 x 10 shoulder) into an M4 insert in the base,
+//    2 x MR105ZZ bearings back-to-back in the turret hub, wave washer under the head = no play.
+//  - 90 deg between positions (objectives 21 mm from P, 29.7 mm apart) keeps the pivot clear of the Ø30 tube lens.
+//  - Each position: the turret tail presses a flush Ø5 x 2.5 N52 magnet onto a Ø3 hardened dowel stop at r 27
+//    (stop error shows at the objective scaled by 21/27). Magnet = passive hold + seating force.
+//  - Switching: a Ø3 pin on the XY plate carriage moves along Y at x = -44.3 (parking band outside the imaging
+//    range). It enters the open slot of the fork on top of the turret post and swings the turret 90 deg
+//    (moving -Y: 10X -> 2X, moving +Y: 2X -> 10X); the magnet catches the other stop.
+// Printed: turret + base. Bought: objectives, bearings, shoulder screw, dowels, magnets.
+
+export enum TurretPosition
+{
+    annotation { "Name" : "RMS10X on axis" }
+    TEN,
+    annotation { "Name" : "PLN2X on axis" }
+    TWO
+}
+
+export enum TurretMaterial
+{
+    annotation { "Name" : "PETG" }
+    PETG,
+    annotation { "Name" : "PETG-CF" }
+    PETG_CF
+}
+
+function mkBox(context is Context, id is Id, c1 is Vector, c2 is Vector) returns Query
+{
+    fCuboid(context, id, { "corner1" : c1 * millimeter, "corner2" : c2 * millimeter });
+    return qCreatedBy(id, EntityType.BODY);
+}
+
+function mkCyl(context is Context, id is Id, bottom is Vector, top is Vector, r is number) returns Query
+{
+    fCylinder(context, id, { "bottomCenter" : bottom * millimeter, "topCenter" : top * millimeter, "radius" : r * millimeter });
+    return qCreatedBy(id, EntityType.BODY);
+}
+
+function rotZ(context is Context, id is Id, q is Query, px is number, py is number, deg is number)
+{
+    opTransform(context, id, { "bodies" : q,
+            "transform" : rotationAround(line(vector(px, py, 0) * millimeter, vector(0, 0, 1)), deg * degree) });
+}
+
+function partM(context is Context, id is Id, solids is array, tools is array, name is string, col is Color)
+{
+    const q = qUnion(solids);
+    if (size(solids) > 1)
+    {
+        opBoolean(context, id + "u", { "tools" : q, "operationType" : BooleanOperationType.UNION });
+    }
+    if (size(tools) > 0)
+    {
+        opBoolean(context, id + "c", { "tools" : qUnion(tools), "targets" : q, "operationType" : BooleanOperationType.SUBTRACTION });
+    }
+    setProperty(context, { "entities" : q, "propertyType" : PropertyType.NAME, "value" : name });
+    setProperty(context, { "entities" : q, "propertyType" : PropertyType.APPEARANCE, "value" : col });
+}
+
+annotation { "Feature Type Name" : "Objective Turret", "Feature Type Description" : "Passive 2-position turret for RMS10X + PLN2X, magnet-latched hard stops, switched by the XY carriage" }
+export const objectiveTurret = defineFeature(function(context is Context, id is Id, definition is map)
+    precondition
+    {
+        annotation { "Name" : "Objective on axis" }
+        definition.position is TurretPosition;
+
+        annotation { "Name" : "Material (colour)" }
+        definition.version is TurretMaterial;
+
+        annotation { "Name" : "Show XY carriage pin (reference)" }
+        definition.showPin is boolean;
+    }
+    {
+        var cP = color(0.95, 0.75, 0.35);
+        if (definition.version == TurretMaterial.PETG_CF)
+        {
+            cP = color(0.50, 0.51, 0.55);
+        }
+        const cSteel = color(0.72, 0.72, 0.76);
+        const cBlack = color(0.1, 0.1, 0.12);
+
+        // ---- layout (Z stage v4 coordinates)
+        const PX = -21;                        // pivot
+        const PY = 0;
+        const D = 21;                          // objective radius from pivot
+        const ZB0 = 71;                        // base bottom = lens mount top
+        const ZB1 = 80;                        // base top (tube lens top is at 80, through a Ø31 bore)
+        const ZT0 = 80.6;                      // turret plate bottom
+        const ZS = 86;                         // objective shoulder plane (turret top)
+        const ZH1 = 90.6;                      // hub top
+        const TA = 135;                        // tail direction in the 10X position (deg)
+        const RS = 27;                         // stop radius (clears the seats by 1.2 mm)
+        const TW = 3;                          // tail half width
+        const SA = asin(4.5 / RS) / degree;    // stop angular offset (tail half width + pin radius)
+        const RF = 33;                         // fork outer radius
+        const ZF0 = 121;                       // fork plate (just below the plate carriage)
+        const ZF1 = 126;
+        const phi = definition.position == TurretPosition.TWO ? 90 : 0;
+
+        const ux = cos(TA * degree);
+        const uy = sin(TA * degree);
+        const tx = -uy;                        // CCW tangent of the tail
+        const ty = ux;
+
+        // ================= BASE (printed, bolts to the lens mount top) =================
+        var bs = [mkBox(context, id + "bB", vector(-41, -27, ZB0), vector(23, 26, ZB1))];
+        var bt = [];
+        bt = append(bt, mkCyl(context, id + "bLens", vector(0, 0, ZB0 - 1), vector(0, 0, ZB1 + 1), 15.5));
+        var k = 0;
+        for (var pt in [[16, -21], [16, 19], [-12, -21], [-12, 19]])
+        {
+            bt = append(bt, mkCyl(context, id + ("bh" ~ k), vector(pt[0], pt[1], ZB0 - 1), vector(pt[0], pt[1], ZB1 + 1), 1.7));
+            bt = append(bt, mkCyl(context, id + ("bc" ~ k), vector(pt[0], pt[1], ZB1 - 3.2), vector(pt[0], pt[1], ZB1 + 1), 3.1));
+            k += 1;
+        }
+        bt = append(bt, mkCyl(context, id + "bIns", vector(PX, PY, ZB1 - 8), vector(PX, PY, ZB1 + 1), 2.8));   // M4 heat-set insert
+        const s1a = (TA - SA) * degree;
+        const s2a = (TA + 90 + SA) * degree;
+        const S1 = [PX + RS * cos(s1a), PY + RS * sin(s1a)];
+        const S2 = [PX + RS * cos(s2a), PY + RS * sin(s2a)];
+        bt = append(bt, mkCyl(context, id + "bS1", vector(S1[0], S1[1], ZB1 - 8), vector(S1[0], S1[1], ZB1 + 1), 1.45));   // Ø3 dowel, press
+        bt = append(bt, mkCyl(context, id + "bS2", vector(S2[0], S2[1], ZB1 - 8), vector(S2[0], S2[1], ZB1 + 1), 1.45));
+        partM(context, id + "base", bs, bt, "Turret base (bolts to lens mount, 4 x M3 x 12)", cP);
+
+        // ================= TURRET (printed), built in the RMS10X-on-axis position =================
+        var ts = [];
+        ts = append(ts, mkCyl(context, id + "tHub", vector(PX, PY, ZT0), vector(PX, PY, ZH1), 7.5));
+        ts = append(ts, mkCyl(context, id + "tSa", vector(PX + D, PY, ZT0), vector(PX + D, PY, ZS), 13));
+        ts = append(ts, mkCyl(context, id + "tSb", vector(PX, PY - D, ZT0), vector(PX, PY - D, ZS), 13));
+        ts = append(ts, mkBox(context, id + "tWeb", vector(PX, PY - D, ZT0), vector(PX + D, PY, ZS)));
+        // tail, post and fork along TA
+        const tail = mkBox(context, id + "tTail", vector(PX, PY - TW, ZT0), vector(PX + RS + 7, PY + TW, ZS));
+        rotZ(context, id + "rTail", tail, PX, PY, TA);
+        ts = append(ts, tail);
+        const pr = 31;
+        ts = append(ts, mkCyl(context, id + "tPost", vector(PX + pr * ux, PY + pr * uy, ZS - 0.5), vector(PX + pr * ux, PY + pr * uy, ZF0 + 0.5), 3));
+        ts = append(ts, mkCyl(context, id + "tPostB", vector(PX + pr * ux, PY + pr * uy, ZT0), vector(PX + pr * ux, PY + pr * uy, ZS), 3));
+        const fork = mkBox(context, id + "tFork", vector(PX + 17, PY - 5, ZF0), vector(PX + RF, PY + 5, ZF1));
+        rotZ(context, id + "rFork", fork, PX, PY, TA);
+        ts = append(ts, fork);
+
+        var tt = [];
+        tt = append(tt, mkCyl(context, id + "tRa", vector(PX + D, PY, ZT0 - 1), vector(PX + D, PY, ZS + 1), 10.16));   // RMS 0.800"-36, tap it
+        tt = append(tt, mkCyl(context, id + "tRb", vector(PX, PY - D, ZT0 - 1), vector(PX, PY - D, ZS + 1), 10.16));
+        tt = append(tt, mkCyl(context, id + "tBr1", vector(PX, PY, ZT0 - 1), vector(PX, PY, ZT0 + 4), 5));             // MR105ZZ
+        tt = append(tt, mkCyl(context, id + "tLip", vector(PX, PY, ZT0 + 3.9), vector(PX, PY, ZT0 + 6.1), 4));
+        tt = append(tt, mkCyl(context, id + "tBr2", vector(PX, PY, ZT0 + 6), vector(PX, PY, ZH1 + 1), 5));             // MR105ZZ
+        const slot = mkBox(context, id + "tSlot", vector(PX + 19, PY - 1.7, ZF0 - 1), vector(PX + RF + 1, PY + 1.7, ZF1 + 1));
+        rotZ(context, id + "rSlot", slot, PX, PY, TA);
+        tt = append(tt, slot);
+        // magnet pockets in both tail side faces at r 27 (Ø5 x 2.5, flush)
+        const cx = PX + RS * ux;
+        const cy = PY + RS * uy;
+        const zm = (ZT0 + ZS) / 2;
+        tt = append(tt, mkCyl(context, id + "tM1", vector(cx - (TW + 0.1) * tx, cy - (TW + 0.1) * ty, zm), vector(cx - (TW - 2.5) * tx, cy - (TW - 2.5) * ty, zm), 2.55));
+        tt = append(tt, mkCyl(context, id + "tM2", vector(cx + (TW + 0.1) * tx, cy + (TW + 0.1) * ty, zm), vector(cx + (TW - 2.5) * tx, cy + (TW - 2.5) * ty, zm), 2.55));
+        if (phi != 0)
+        {
+            rotZ(context, id + "swT", qUnion(concatenateArrays([ts, tt])), PX, PY, phi);
+        }
+        partM(context, id + "tur", ts, tt, "Objective turret (tap 2 x RMS)", cP);
+
+        // ================= BOUGHT PARTS =================
+        // RMS10X Thorlabs: f 18, WD 10.6, 38.8 long incl. thread, parfocal 45
+        const o10 = [mkCyl(context, id + "o10t", vector(PX + D, PY, ZS - 4.4), vector(PX + D, PY, ZS), 10.16),
+                mkCyl(context, id + "o10b", vector(PX + D, PY, ZS), vector(PX + D, PY, ZS + 30), 12),
+                mkCyl(context, id + "o10n", vector(PX + D, PY, ZS + 30), vector(PX + D, PY, ZS + 34.4), 7)];
+        // PLN2X Olympus: f 90, WD 5.8, max Ø24, 39.1 long excl. thread, parfocal 45
+        const o2 = [mkCyl(context, id + "o2t", vector(PX, PY - D, ZS - 4.4), vector(PX, PY - D, ZS), 10.16),
+                mkCyl(context, id + "o2b", vector(PX, PY - D, ZS), vector(PX, PY - D, ZS + 35), 12),
+                mkCyl(context, id + "o2n", vector(PX, PY - D, ZS + 35), vector(PX, PY - D, ZS + 39.1), 9)];
+        const m1 = mkCyl(context, id + "m1c", vector(cx - TW * tx, cy - TW * ty, zm), vector(cx - (TW - 2.5) * tx, cy - (TW - 2.5) * ty, zm), 2.5);
+        const m2 = mkCyl(context, id + "m2c", vector(cx + TW * tx, cy + TW * ty, zm), vector(cx + (TW - 2.5) * tx, cy + (TW - 2.5) * ty, zm), 2.5);
+        if (phi != 0)
+        {
+            rotZ(context, id + "swO", qUnion(concatenateArrays([o10, o2, [m1, m2]])), PX, PY, phi);
+        }
+        partM(context, id + "o10", o10, [], "RMS10X Thorlabs (10X, NA 0.25, WD 10.6)", cBlack);
+        partM(context, id + "o2", o2, [], "PLN2X Olympus (2X, NA 0.06, WD 5.8)", color(0.85, 0.85, 0.88));
+        partM(context, id + "m1", [m1], [], "Magnet N52 Ø5 x 2.5 (10X stop)", cSteel);
+        partM(context, id + "m2", [m2], [], "Magnet N52 Ø5 x 2.5 (2X stop)", cSteel);
+
+        // fixed: stops, pivot stack
+        partM(context, id + "s1", [mkCyl(context, id + "s1c", vector(S1[0], S1[1], ZB1 - 8), vector(S1[0], S1[1], ZS), 1.5)], [],
+            "Stop dowel Ø3 x 14, hardened (10X)", cSteel);
+        partM(context, id + "s2", [mkCyl(context, id + "s2c", vector(S2[0], S2[1], ZB1 - 8), vector(S2[0], S2[1], ZS), 1.5)], [],
+            "Stop dowel Ø3 x 14, hardened (2X)", cSteel);
+        partM(context, id + "b1", [mkCyl(context, id + "b1o", vector(PX, PY, ZT0), vector(PX, PY, ZT0 + 4), 5)],
+            [mkCyl(context, id + "b1i", vector(PX, PY, ZT0 - 1), vector(PX, PY, ZT0 + 5), 2.5)], "MR105ZZ bearing", cSteel);
+        partM(context, id + "b2", [mkCyl(context, id + "b2o", vector(PX, PY, ZT0 + 6), vector(PX, PY, ZH1), 5)],
+            [mkCyl(context, id + "b2i", vector(PX, PY, ZT0 + 5), vector(PX, PY, ZH1 + 1), 2.5)], "MR105ZZ bearing", cSteel);
+        partM(context, id + "sc", [mkCyl(context, id + "scS", vector(PX, PY, ZB1), vector(PX, PY, ZH1 + 0.6), 2.5),
+                    mkCyl(context, id + "scH", vector(PX, PY, ZH1 + 0.6), vector(PX, PY, ZH1 + 3.6), 4),
+                    mkCyl(context, id + "scT", vector(PX, PY, ZB1 - 7), vector(PX, PY, ZB1), 2)], [],
+            "Shoulder screw ISO 7379 Ø5 x 10, M4 (+ wave washer, 0.6 shim)", cSteel);
+
+        if (definition.showPin)
+        {
+            const e = RF * cos(45 * degree);
+            partM(context, id + "pin", [mkCyl(context, id + "pinC", vector(PX - e, PY + e, ZF0 + 1), vector(PX - e, PY + e, 134), 1.5)], [],
+                "REF XY carriage pin Ø3 (moves along Y at x = -44.3)", color(0.8, 0.2, 0.2));
+        }
+    }, { position : TurretPosition.TEN, version : TurretMaterial.PETG, showPin : true });

@@ -165,7 +165,7 @@ custom one, so the feature itself sets none. Values are for Bambu filaments; oth
 
 Print: flexure on its back face (y = +27), 100 % infill (stiffness and the material values above assume it),
 0.4 mm nozzle, blades as 2 × 0.3 mm lines (Arachne), PETG-CF needs a hardened nozzle; lens mount standing on its
-bottom face. Bed footprint: PETG 114 × 97 mm (x × z), 54 mm tall; PETG-CF 120 × 97 mm.
+bottom face. Bed footprint: PETG 114 × 101 mm (x × z, incl. the motor pocket walls), 54 mm tall; PETG-CF 120 × 101 mm.
 
 Bought: NEMA 11 external lead-screw stepper (≈32 mm body, Ø6 screw ≥ 80 mm), **anti-backlash** flange nut (the
 paired blades make the spring force, ±5–6 N, larger than the column weight at the bottom of travel, so the nut load

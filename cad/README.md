@@ -172,3 +172,28 @@ paired blades make the spring force, ±5–6 N, larger than the column weight at
 reverses); 2 × M3 thread-forming for the nut flange, 2 × M3 set screws for the motor pocket, 4 × M3 × 12 lens mount
 (from the back), 2 × M3 × 35 lens clamp (through the access holes in the −x carrier wall), 4 × M3 mounting from below;
 heat-set inserts: 2 motor pocket, 4 lens-mount back, 2 clamp, 4 mounting.
+
+## Z stage v4 (`z_stage_v4.fs`, Part Studios "Z Stage v4 - PETG" / "Z Stage v4 - PETG-CF")
+
+Same flexure as v3 (0.6 mm blades, 42 mm PETG / 48 mm PETG-CF, fixed stops at ±10.7 mm), with three changes:
+
+1. **Separate motor mount plate.** The 4 mm plate drops into a 1 mm locating pocket on the frame top bar and is held by 4 × M3 × 8 screws into M3 × 4 short heat-set inserts. The NEMA 11 bolts to the plate on the bench (4 × M2.5 × 8 from below; the heads sit in Ø5.5 clearance pockets in the top bar). There are no pocket walls or set screws any more, and the printed flexure is 85 mm tall instead of 101 mm.
+2. **Slide-in nut block.** The lead nut bolts to a small block on the bench (2 × M3 thread-forming, Ø2.6, ±7.5 mm on the y axis, flange flush in a Ø18.4 × 3.6 recess; adapt the block to your nut). The block slides into the carrier wing from the open front on two rails. The rail tops rise 0.15 mm toward the closed end, giving a wedge fit with no play when the block is pushed home. Once the lead screw is threaded through the nut, the block can't come out. An M3 pull hole in the block's front face is for removing it.
+3. The inner blade pairs are 2 mm further apart (wing 7.6 mm thick). The wing clears the blades by at least 1.4 mm at the stops. The motor top is at z ≈ 120.
+
+Onshape interference check: the only contact is between the flexure and the nut block on the two rails, which is the intended 0.05 mm wedge.
+
+**Assembly:** push the nut block (with nut) in from the front → drop the motor, with its plate and screw, in from the top → turn the screw by hand until it threads through the nut → screw the plate down → slide in the lens mount.
+
+**Blade thickness and sag:** the carrier alone (~55–60 g) on 0.57 N/mm (PETG) hangs about 1 mm with nothing holding it. That is the flexure's stiffness in the travel direction, and the lead screw takes it out. Making the blades thicker at the same stress needs longer blades, and the stiffness only grows as t^1.5:
+
+| t (PETG) | L | k_z | free sag, carrier only | stress at stop |
+|---|---|---|---|---|
+| 0.6 | 42 | 0.57 N/mm | 1.0 mm | 9.9 MPa |
+| 0.7 | 45.4 | 0.72 N/mm | 0.8 mm | 9.9 MPa |
+| 0.8 | 48.5 | 0.88 N/mm | 0.65 mm | 9.9 MPa |
+| 0.8, L 42 | 42 | 1.35 N/mm | 0.4 mm | 13.2 MPa (too high) |
+
+**Materials:** Custom materials are set on all 4 printed parts, using the same values as v3.
+
+**Print:** lay the flexure on its back face (y = +27) with no supports. Print the nut block flat and the motor plate with its top face down.

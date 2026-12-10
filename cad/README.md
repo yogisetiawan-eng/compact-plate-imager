@@ -116,3 +116,59 @@ holds the 13 parts of the prototype Part Studio, fixed in their modelled positio
 Bought: NEMA 11 external lead-screw stepper (~34 mm body, 1 mm lead or finer, Ø6 screw ≥ 60 mm) with flange nut
 (nut bore Ø10.5 and 2 × M3 at 15 mm in the arm: match your nut); 2 × M3 × 35 column clamp, 2 × M3 nut, 2 × M3 × 12
 bracket (from below), 4 × M2.5 × 10 motor (through the Z stopper and bracket); 3 × M3 × 20 lens mount; 13 × M3 heat-set inserts (2 clamp, 3 lens mount, 2 nut, 2 bracket, 4 mounting from below).
+
+---
+
+# Z stage v3: compact single-part flexure with built-in stops (`z_stage_v3.fs`)
+
+Part Studios **"Z Stage v3 - PETG"** and **"Z Stage v3 - PETG-CF"** (feature **Z Stage v3**, parameter *Version
+(material)*). Same ±10 mm travel. Two printed parts: the flexure (frame, 8 blades, truss, carrier, stops and motor
+pocket in one print) and the lens mount.
+
+What changed against the prototype:
+- **Load on the flexure, not in front of it.** The column passes through the carrier (a U open to the front), so
+  the lens/camera weight no longer twists the flexure out of its plane. That is what made the prototype sag when
+  the lens mount went on. One-sided folded compound parallelogram, 54 mm deep blades, paired (2 per level).
+- **Stops built into the print.** The carrier ears hit the frame stubs at ±10.7 mm in both directions: no extra
+  part, no adjustment, the blades can never be overbent.
+- **More compact.** Motor sits face-down in a pocket on the top bar; its lead screw runs through Ø12.5 holes at
+  the blade mid-length (zero bending moment) to the nut on a carrier wing between the blade levels.
+
+| | Prototype (monolithic) | v3 PETG | v3 PETG-CF |
+|---|---|---|---|
+| Printed parts | 3 + stopper | **2** | **2** |
+| Envelope x × y × z | 150 × 74 × 106 mm (1.18 L) | 114 × 54 × 119 mm (0.73 L) | 120 × 54 × 119 mm (0.77 L) |
+| Footprint | 11 100 mm² | 6 160 mm² (−45 %) | 6 450 mm² (−42 %) |
+| Blades | 8 × 48 × 16 × 0.6 | 8 × 42 × 54 × 0.6 (paired) | 8 × 48 × 54 × 0.6 (paired) |
+| Blade stress ±10 / at stop ±10.7 | 9.6 / – MPa | 9.2 / 9.9 MPa | 9.6 / 10.3 MPa |
+| Z stiffness | 0.15 N/mm | 0.57 N/mm | 0.52 N/mm |
+| Sag of a 3.6 N column with the nut off | ≈24 mm | 6.3 mm | 6.9 mm |
+| Out-of-plane load moment | column 36 mm in front of the blades | none (column centred) | none |
+| Travel stops | separate stopper part | built in, ±10.7 mm | built in, ±10.7 mm |
+
+Envelope without the turret, which overhangs the free side to x = −40 in every version.
+
+Printed-part material properties used (Bambu TDS, ISO 527 specimens printed at 100 % infill; blades bend in X-Y):
+
+| | PETG (PETG HF) | PETG-CF |
+|---|---|---|
+| Density | 1280 kg/m³ | 1250 kg/m³ |
+| Young's modulus X-Y / Z | 1810 / 1540 MPa | 2460 / 1340 MPa |
+| Tensile strength X-Y / Z | 34 / 23 MPa | 35–59 / 29–38 MPa (TDS V3 / V2) |
+| Poisson's ratio | 0.38 (typical PETG, not in TDS) | 0.38 (assumed) |
+| Blade design limit (reversed bending) | ≤ 10 MPa (≈30 % of X-Y tensile) | ≤ 10 MPa |
+
+These are assigned in Onshape as a **Custom material** on the flexure and lens mount in each Part Studio (density,
+Poisson's ratio, Young's modulus X-Y, tensile yield = ultimate = X-Y tensile strength), so mass properties and Onshape
+Simulation use printed values. FeatureScript can only set a name and density, and a feature-set material blocks the
+custom one, so the feature itself sets none. Values are for Bambu filaments; other brands differ (PETG 1.5–2.1 GPa).
+
+Print: flexure on its back face (y = +27), 100 % infill (stiffness and the material values above assume it),
+0.4 mm nozzle, blades as 2 × 0.3 mm lines (Arachne), PETG-CF needs a hardened nozzle; lens mount standing on its
+bottom face. Bed footprint: PETG 114 × 97 mm (x × z), 54 mm tall; PETG-CF 120 × 97 mm.
+
+Bought: NEMA 11 external lead-screw stepper (≈32 mm body, Ø6 screw ≥ 80 mm), **anti-backlash** flange nut (the
+paired blades make the spring force, ±5–6 N, larger than the column weight at the bottom of travel, so the nut load
+reverses); 2 × M3 thread-forming for the nut flange, 2 × M3 set screws for the motor pocket, 4 × M3 × 12 lens mount
+(from the back), 2 × M3 × 35 lens clamp (through the access holes in the −x carrier wall), 4 × M3 mounting from below;
+heat-set inserts: 2 motor pocket, 4 lens-mount back, 2 clamp, 4 mounting.

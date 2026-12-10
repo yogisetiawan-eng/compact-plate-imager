@@ -12,6 +12,11 @@ import(path : "onshape/std/common.fs", version : "3132.0");
 //  - Switching: a Ø3 pin on the XY plate carriage moves along Y at x = -44.3 (parking band outside the imaging
 //    range). It enters the open slot of the fork on top of the turret post and swings the turret 90 deg
 //    (moving -Y: 10X -> 2X, moving +Y: 2X -> 10X); the magnet catches the other stop.
+//  - Latch option SPRING: no magnets. Two M4 ball spring plungers (Ø2.5 ball, ~5-8 N, e.g. GN 615 / Misumi)
+//    screw up from below into M4 inserts in the base at r 17 (10X) and r 21 (2X), 3.5 deg beside each tail position. The ball presses
+//    into a Ø2 x 0.4 groove under the tail whose centre is 0.3 mm further from the stop, so the spring pushes the
+//    tail onto its stop (the stop still sets the position). Set the plunger so the ball stands 0.85 mm above the
+//    base top at full stroke (0.25 above the turret face); 30 deg ramps under the tail edges cam the free ball down.
 // Printed: turret + base. Bought: objectives, bearings, shoulder screw, dowels, magnets.
 
 export enum TurretPosition
@@ -20,6 +25,14 @@ export enum TurretPosition
     TEN,
     annotation { "Name" : "PLN2X on axis" }
     TWO
+}
+
+export enum TurretLatch
+{
+    annotation { "Name" : "Magnets (N52 on the stop dowels)" }
+    MAGNET,
+    annotation { "Name" : "Spring ball plungers (detent grooves)" }
+    SPRING
 }
 
 export enum TurretMaterial
@@ -70,6 +83,9 @@ export const objectiveTurret = defineFeature(function(context is Context, id is 
         annotation { "Name" : "Objective on axis" }
         definition.position is TurretPosition;
 
+        annotation { "Name" : "Latch" }
+        definition.latch is TurretLatch;
+
         annotation { "Name" : "Material (colour)" }
         definition.version is TurretMaterial;
 
@@ -102,6 +118,13 @@ export const objectiveTurret = defineFeature(function(context is Context, id is 
         const ZF0 = 121;                       // fork plate (just below the plate carriage)
         const ZF1 = 126;
         const phi = definition.position == TurretPosition.TWO ? 90 : 0;
+        const spring = definition.latch == TurretLatch.SPRING;
+        const RD1 = 17;                        // 10X plunger radius from the pivot
+        const RD2 = 21;                        // 2X plunger radius (different, so no ball crosses the other groove)
+        const DA = 3.5;                        // plunger angle beside the tail centre (deg)
+        const GO = 0.3;                        // groove offset away from the stop (mm)
+        const D1 = [PX + RD1 * cos((TA + DA) * degree), PY + RD1 * sin((TA + DA) * degree)];
+        const D2 = [PX + RD2 * cos((TA + 90 - DA) * degree), PY + RD2 * sin((TA + 90 - DA) * degree)];
 
         const ux = cos(TA * degree);
         const uy = sin(TA * degree);
@@ -126,6 +149,15 @@ export const objectiveTurret = defineFeature(function(context is Context, id is 
         const S2 = [PX + RS * cos(s2a), PY + RS * sin(s2a)];
         bt = append(bt, mkCyl(context, id + "bS1", vector(S1[0], S1[1], ZB1 - 8), vector(S1[0], S1[1], ZB1 + 1), 1.45));   // Ø3 dowel, press
         bt = append(bt, mkCyl(context, id + "bS2", vector(S2[0], S2[1], ZB1 - 8), vector(S2[0], S2[1], ZB1 + 1), 1.45));
+        if (spring)
+        {
+            for (var i = 0; i < 2; i += 1)
+            {
+                const dp = i == 0 ? D1 : D2;
+                bt = append(bt, mkCyl(context, id + ("bP" ~ i), vector(dp[0], dp[1], ZB0 - 1), vector(dp[0], dp[1], ZB1 - 1.2), 2.8));   // M4 insert from below
+                bt = append(bt, mkCyl(context, id + ("bQ" ~ i), vector(dp[0], dp[1], ZB1 - 1.5), vector(dp[0], dp[1], ZB1 + 1), 1.5));    // ball exit
+            }
+        }
         partM(context, id + "base", bs, bt, "Turret base (bolts to lens mount, 4 x M3 x 12)", cP);
 
         // ================= TURRET (printed), built in the RMS10X-on-axis position =================
@@ -158,8 +190,29 @@ export const objectiveTurret = defineFeature(function(context is Context, id is 
         const cx = PX + RS * ux;
         const cy = PY + RS * uy;
         const zm = (ZT0 + ZS) / 2;
+        if (spring)
+        {
+            for (var i = 0; i < 2; i += 1)
+            {
+                const rd = i == 0 ? RD1 : RD2;
+                const off = i == 0 ? (rd * sin(DA * degree) + GO) : -(rd * sin(DA * degree) + GO);
+                const g = mkCyl(context, id + ("tG" ~ i), vector(PX + rd - 2, PY + off, ZT0 - 0.6), vector(PX + rd + 2, PY + off, ZT0 - 0.6), 1.0);
+                rotZ(context, id + ("rG" ~ i), g, PX, PY, TA);
+                tt = append(tt, g);
+                // 30 deg lead-in ramp on the tail underside, so a free ball is cammed down instead of hitting the side face
+                const sg = i == 0 ? 1 : -1;
+                const rp = mkBox(context, id + ("tR" ~ i), vector(PX + 14, PY + sg * (TW - 0.5), ZT0 - 3), vector(PX + 25, PY + sg * (TW + 3.5), ZT0));
+                opTransform(context, id + ("rRx" ~ i), { "bodies" : rp,
+                        "transform" : rotationAround(line(vector(PX, PY + sg * (TW - 0.5), ZT0) * millimeter, vector(1, 0, 0)), sg * 30 * degree) });
+                rotZ(context, id + ("rR" ~ i), rp, PX, PY, TA);
+                tt = append(tt, rp);
+            }
+        }
+        else
+        {
         tt = append(tt, mkCyl(context, id + "tM1", vector(cx - (TW + 0.1) * tx, cy - (TW + 0.1) * ty, zm), vector(cx - (TW - 2.5) * tx, cy - (TW - 2.5) * ty, zm), 2.55));
         tt = append(tt, mkCyl(context, id + "tM2", vector(cx + (TW + 0.1) * tx, cy + (TW + 0.1) * ty, zm), vector(cx + (TW - 2.5) * tx, cy + (TW - 2.5) * ty, zm), 2.55));
+        }
         if (phi != 0)
         {
             rotZ(context, id + "swT", qUnion(concatenateArrays([ts, tt])), PX, PY, phi);
@@ -175,16 +228,38 @@ export const objectiveTurret = defineFeature(function(context is Context, id is 
         const o2 = [mkCyl(context, id + "o2t", vector(PX, PY - D, ZS - 4.4), vector(PX, PY - D, ZS), 10.16),
                 mkCyl(context, id + "o2b", vector(PX, PY - D, ZS), vector(PX, PY - D, ZS + 35), 12),
                 mkCyl(context, id + "o2n", vector(PX, PY - D, ZS + 35), vector(PX, PY - D, ZS + 39.1), 9)];
-        const m1 = mkCyl(context, id + "m1c", vector(cx - TW * tx, cy - TW * ty, zm), vector(cx - (TW - 2.5) * tx, cy - (TW - 2.5) * ty, zm), 2.5);
-        const m2 = mkCyl(context, id + "m2c", vector(cx + TW * tx, cy + TW * ty, zm), vector(cx + (TW - 2.5) * tx, cy + (TW - 2.5) * ty, zm), 2.5);
+        var mags = [];
+        if (!spring)
+        {
+            mags = [mkCyl(context, id + "m1c", vector(cx - TW * tx, cy - TW * ty, zm), vector(cx - (TW - 2.5) * tx, cy - (TW - 2.5) * ty, zm), 2.5),
+            mkCyl(context, id + "m2c", vector(cx + TW * tx, cy + TW * ty, zm), vector(cx + (TW - 2.5) * tx, cy + (TW - 2.5) * ty, zm), 2.5)];
+        }
         if (phi != 0)
         {
-            rotZ(context, id + "swO", qUnion(concatenateArrays([o10, o2, [m1, m2]])), PX, PY, phi);
+            rotZ(context, id + "swO", qUnion(concatenateArrays([o10, o2, mags])), PX, PY, phi);
         }
         partM(context, id + "o10", o10, [], "RMS10X Thorlabs (10X, NA 0.25, WD 10.6)", cBlack);
         partM(context, id + "o2", o2, [], "PLN2X Olympus (2X, NA 0.06, WD 5.8)", color(0.85, 0.85, 0.88));
-        partM(context, id + "m1", [m1], [], "Magnet N52 Ø5 x 2.5 (10X stop)", cSteel);
-        partM(context, id + "m2", [m2], [], "Magnet N52 Ø5 x 2.5 (2X stop)", cSteel);
+        if (!spring)
+        {
+            partM(context, id + "m1", [mags[0]], [], "Magnet N52 Ø5 x 2.5 (10X stop)", cSteel);
+            partM(context, id + "m2", [mags[1]], [], "Magnet N52 Ø5 x 2.5 (2X stop)", cSteel);
+        }
+        else
+        {
+            for (var i = 0; i < 2; i += 1)
+            {
+                const dp = i == 0 ? D1 : D2;
+                // ball top: 0.25 above the turret face at full stroke (free), 0.10 when seated on the groove edge (latched)
+                const latched = (i == 0 && phi == 0) || (i == 1 && phi != 0);
+                const zb = (latched ? ZT0 + 0.09 : ZT0 + 0.25) - 1.25;
+                opSphere(context, id + ("plK" ~ i), { "center" : vector(dp[0], dp[1], zb) * millimeter, "radius" : 1.25 * millimeter });
+                partM(context, id + ("pl" ~ i), [mkCyl(context, id + ("plB" ~ i), vector(dp[0], dp[1], ZB0 - 4), vector(dp[0], dp[1], ZB1 - 1.6), 2),
+                            mkCyl(context, id + ("plS" ~ i), vector(dp[0], dp[1], ZB1 - 1.6), vector(dp[0], dp[1], zb), 1.25),
+                            qCreatedBy(id + ("plK" ~ i), EntityType.BODY)], [],
+                    i == 0 ? "Ball spring plunger M4 (10X detent)" : "Ball spring plunger M4 (2X detent)", cSteel);
+            }
+        }
 
         // fixed: stops, pivot stack
         partM(context, id + "s1", [mkCyl(context, id + "s1c", vector(S1[0], S1[1], ZB1 - 8), vector(S1[0], S1[1], ZS), 1.5)], [],
@@ -206,4 +281,4 @@ export const objectiveTurret = defineFeature(function(context is Context, id is 
             partM(context, id + "pin", [mkCyl(context, id + "pinC", vector(PX - e, PY + e, ZF0 + 1), vector(PX - e, PY + e, 134), 1.5)], [],
                 "REF XY carriage pin Ø3 (moves along Y at x = -44.3)", color(0.8, 0.2, 0.2));
         }
-    }, { position : TurretPosition.TEN, version : TurretMaterial.PETG, showPin : true });
+    }, { position : TurretPosition.TEN, latch : TurretLatch.MAGNET, version : TurretMaterial.PETG, showPin : true });

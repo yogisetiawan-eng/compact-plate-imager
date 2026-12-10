@@ -19,6 +19,7 @@
   .row { display:flex; gap:8px; flex-wrap:wrap; margin: 10px 0; }
   button { font: inherit; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
   button:hover { border-color: var(--acc); }
+  .seg.on { border-color: var(--acc); color: var(--acc); font-weight: 600; }
   input[type=range] { width: 100%; }
   .kv { display:grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-variant-numeric: tabular-nums; }
   .kv div:nth-child(odd) { color: var(--mute); }
@@ -35,7 +36,7 @@
   <p class="sub">Top view of the turret on the Z stage, using the exact Onshape geometry. The red pin rides on the XY plate carriage and moves along Y at x = −44.3 mm, in the parking band outside the imaging range.</p>
   <div class="wrap">
     <div class="card">
-      <svg id="v" viewBox="-72 -48 104 96" role="img" aria-label="Top view of the turret, stops, magnets and carriage pin"></svg>
+      <svg id="v" viewBox="-72 -48 104 96" role="img" aria-label="Top view of the turret, stops, latches and carriage pin"></svg>
       <label for="py" style="display:block;margin-top:8px;color:var(--mute)">Carriage pin Y position (drag)</label>
       <input id="py" type="range" min="-45" max="45" step="0.1" value="45">
       <div class="row">
@@ -44,6 +45,15 @@
         <button id="wrong">Try the wrong direction</button>
         <button id="reset">Reset</button>
       </div>
+      <div class="row" role="group" aria-label="Latch type">
+        <span style="color:var(--mute);align-self:center">Latch:</span>
+        <button id="lMag" class="seg on">Magnets</button>
+        <button id="lSpr" class="seg">Spring ball plungers</button>
+      </div>
+      <div id="tqWrap" style="display:none">
+        <div style="color:var(--mute);font-size:13px;margin-top:6px">Detent torque on the turret vs. turret angle (+ pushes toward 2X, − toward 10X)</div>
+        <svg id="tq" viewBox="0 0 400 120" role="img" aria-label="Detent torque versus turret angle"></svg>
+      </div>
     </div>
     <div class="card">
       <div class="kv">
@@ -51,17 +61,17 @@
         <div>Turret angle</div><div id="ang">0.0°</div>
         <div>Pin Y</div><div id="pyv">45.0 mm</div>
         <div>Pin in slot</div><div id="cap">no</div>
-        <div>Magnet hold</div><div id="mag">—</div>
+        <div id="magL">Magnet hold</div><div id="mag">—</div>
         <div>Pin push needed</div><div id="push">—</div>
       </div>
       <div class="phase" id="phase"></div>
       <ol class="note" style="color:var(--fg)">
-        <li>The magnet holds the tail on its steel stop; the stop sets the position.</li>
+        <li id="st1">The magnet holds the tail on its steel stop; the stop sets the position.</li>
         <li>The pin enters the open fork slot at the mouth.</li>
         <li>As the carriage keeps moving, the slot forces the turret to turn 90°.</li>
-        <li>The pin leaves the slot exactly as the tail reaches the other stop, and the other magnet latches it.</li>
+        <li id="st4">The pin leaves the slot exactly as the tail reaches the other stop, and the other magnet latches it.</li>
       </ol>
-      <p class="note">Magnet force is approximate (N52 Ø5 × 2.5 on a steel pin, about 2 N at contact). The firmware always enters from the side that matches the current objective; the 2X vs 10X image tells it which one is in.</p>
+      <p class="note" id="note">Magnet force is approximate (N52 Ø5 × 2.5 on a steel pin, about 2 N at contact). The firmware always enters from the side that matches the current objective; the 2X vs 10X image tells it which one is in.</p>
     </div>
   </div>
 </main>
@@ -93,8 +103,17 @@ const tail = el("g", { transform: `rotate(${TA} ${P[0]} ${P[1]})` }, T);
 el("rect", { x: P[0], y: -TW, width: RS + 7, height: 2 * TW, fill: tc, stroke: tcs, "stroke-width": 0.25 }, tail);
 el("rect", { x: P[0] + 17, y: -5, width: RF - 17, height: 10, fill: "#d9822b", opacity: 0.85, stroke: tcs, "stroke-width": 0.25 }, tail);   // fork (upper level)
 el("rect", { x: P[0] + 19, y: -SLOT, width: RF - 19 + 0.6, height: 2 * SLOT, fill: "#fbfaf7", stroke: tcs, "stroke-width": 0.2 }, tail);   // slot
-el("rect", { x: P[0] + RS - 2.5, y: -TW - 0.05, width: 5, height: 1.0, fill: "#9ca3af" }, tail);   // magnet (CW face)
-el("rect", { x: P[0] + RS - 2.5, y: TW - 0.95, width: 5, height: 1.0, fill: "#9ca3af" }, tail);   // magnet (CCW face)
+const magG = el("g", {}, tail), sprG = el("g", { display: "none" }, tail);
+el("rect", { x: P[0] + RS - 2.5, y: -TW - 0.05, width: 5, height: 1.0, fill: "#9ca3af" }, magG);   // magnet (CW face)
+el("rect", { x: P[0] + RS - 2.5, y: TW - 0.95, width: 5, height: 1.0, fill: "#9ca3af" }, magG);   // magnet (CCW face)
+// spring version: detent grooves (underside, dashed) and 30 deg lead-in ramps along both tail edges
+const RD = [17, 21], DA = 3.5, GO = 0.3, BR = 1.25, ZFREE = 0.25 - BR, FPL = 6;   // FPL: plunger force, N (assumed)
+const GY = [RD[0] * Math.sin(DA * Math.PI / 180) + GO, -(RD[1] * Math.sin(DA * Math.PI / 180) + GO)];
+for (let i = 0; i < 2; i++) {
+  el("rect", { x: P[0] + RD[i] - 2, y: GY[i] - 0.8, width: 4, height: 1.6, fill: "#9a5b12", opacity: 0.35 }, sprG);
+  el("line", { x1: P[0] + RD[i] - 2, y1: GY[i], x2: P[0] + RD[i] + 2, y2: GY[i], stroke: "#7c2d12", "stroke-width": 0.2, "stroke-dasharray": "0.6 0.4" }, sprG);
+}
+for (const sg of [1, -1]) el("rect", { x: P[0] + 14, y: sg > 0 ? TW - 0.5 : -TW, width: 11, height: 0.5, fill: "#9a5b12", opacity: 0.25 }, sprG);
 el("circle", { cx: P[0], cy: P[1], r: 7.5, fill: tc, stroke: tcs, "stroke-width": 0.25 }, T);
 el("circle", { cx: P[0], cy: P[1], r: 2.5, fill: "#9ca3af", stroke: tcs, "stroke-width": 0.2 }, T);
 // objectives (seen from above)
@@ -105,6 +124,11 @@ el("circle", { cx: -21, cy: -21, r: 9, fill: "#e5e7eb" }, T);
 // fixed parts on top
 el("circle", { cx: S1[0], cy: S1[1], r: 1.5, fill: "#6b7280", stroke: "#111", "stroke-width": 0.2 }, W);
 el("circle", { cx: S2[0], cy: S2[1], r: 1.5, fill: "#6b7280", stroke: "#111", "stroke-width": 0.2 }, W);
+const plG = el("g", { display: "none" }, W);
+const PA = [135 + 3.5, 225 - 3.5];
+const DP = PA.map((a, i) => [P[0] + RD[i] * Math.cos(a * Math.PI / 180), P[1] + RD[i] * Math.sin(a * Math.PI / 180)]);
+const balls = DP.map(d => { el("circle", { cx: d[0], cy: d[1], r: 2, fill: "none", stroke: "#6b7280", "stroke-width": 0.25, "stroke-dasharray": "0.6 0.4" }, plG);
+  return el("circle", { cx: d[0], cy: d[1], r: BR, fill: "#9ca3af", stroke: "#111", "stroke-width": 0.2 }, plG); });
 el("line", { x1: -3, y1: 0, x2: 3, y2: 0, stroke: "#16a34a", "stroke-width": 0.35 }, W);
 el("line", { x1: 0, y1: -3, x2: 0, y2: 3, stroke: "#16a34a", "stroke-width": 0.35 }, W);
 const pin = el("circle", { cx: XPIN, cy: 45, r: 1.5, fill: "#dc2626", stroke: "#7f1d1d", "stroke-width": 0.3 }, W);
@@ -147,6 +171,64 @@ function step(ny) { // advance the pin to ny in 0.05 mm steps with contact handl
   }
   render();
 }
+let mode = "mag";
+// ---- spring detent model: ball (R 1.25) pushed up with constant force FPL against the tail underside
+function surf(sv, i) {               // tail underside height above the turret face at local offset sv (mm); null = no material
+  const a = Math.abs(sv);
+  if (a > TW) return null;
+  let h = a > TW - 0.5 ? (a - (TW - 0.5)) * Math.tan(Math.PI / 6) : 0;            // 30 deg ramp
+  const dg = sv - GY[i];
+  if (Math.abs(dg) < 0.8) h = Math.max(h, -0.6 + Math.sqrt(1 - dg * dg));          // Ø2 groove, 0.4 deep
+  return h;
+}
+function ballZ(i, th) {              // ball centre height (turret face = 0) for plunger i at turret angle th
+  const rel = rad(PA[i] - (TA + th));
+  if (Math.cos(rel) <= 0) return ZFREE;
+  const yv = RD[i] * Math.sin(rel);
+  let z = ZFREE;
+  for (let k = -125; k <= 125; k++) { const sv = yv + k * 0.01, h = surf(sv, i); if (h === null) continue;
+    const dx = sv - yv; z = Math.min(z, h - Math.sqrt(Math.max(0, BR * BR - dx * dx))); }
+  return z;
+}
+const energy = th => -FPL * (ballZ(0, th) + ballZ(1, th));                        // N*mm (spring force x lift)
+const detentTorque = th => -(energy(th + 0.02) - energy(th - 0.02)) / rad(0.04);  // N*mm, + drives toward 2X
+let holdTq = 0, holdTq2 = 0;   // largest torque the detent resists before releasing (10X, 2X)
+for (let t = 0.02; t < 4; t += 0.02) holdTq = Math.max(holdTq, -detentTorque(t));
+for (let t = 86; t < 89.98; t += 0.02) holdTq2 = Math.max(holdTq2, detentTorque(t));
+// torque plot
+const TQ = document.getElementById("tq");
+const tqPts = []; for (let t = 0; t <= 90; t += 0.25) tqPts.push([t, detentTorque(Math.min(89.98, Math.max(0.02, t)))]);
+const tmax = Math.max(...tqPts.map(p => Math.abs(p[1])));
+const px = t => 30 + t * 4.0, pyy = q => 60 - q / tmax * 50;
+function tqEl(tag, a) { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); TQ.appendChild(e); return e; }
+tqEl("line", { x1: 30, y1: 60, x2: 390, y2: 60, stroke: C.mute, "stroke-width": 0.6 });
+tqEl("line", { x1: 30, y1: 8, x2: 30, y2: 112, stroke: C.mute, "stroke-width": 0.6 });
+tqEl("polyline", { points: tqPts.map(p => px(p[0]) + "," + pyy(p[1])).join(" "), fill: "none", stroke: "#c2410c", "stroke-width": 1.4 });
+for (const [t, lab] of [[0, "0° (10X)"], [45, "45°"], [90, "90° (2X)"]]) { const e = tqEl("text", { x: px(t), y: 118, "font-size": 9, fill: C.mute, "text-anchor": t === 0 ? "start" : t === 90 ? "end" : "middle" }); e.textContent = lab; }
+{ const e = tqEl("text", { x: 26, y: 14, "font-size": 9, fill: C.mute, "text-anchor": "end" }); e.textContent = "+" + tmax.toFixed(0); }
+{ const e = tqEl("text", { x: 26, y: 112, "font-size": 9, fill: C.mute, "text-anchor": "end" }); e.textContent = "−" + tmax.toFixed(0); }
+{ const e = tqEl("text", { x: 34, y: 14, "font-size": 9, fill: C.mute }); e.textContent = "N·mm"; }
+const tqDot = tqEl("circle", { cx: 30, cy: 60, r: 3.5, fill: "#dc2626" });
+function setMode(m) {
+  mode = m;
+  document.getElementById("lMag").classList.toggle("on", m === "mag");
+  document.getElementById("lSpr").classList.toggle("on", m === "spr");
+  magG.setAttribute("display", m === "mag" ? "inline" : "none");
+  sprG.setAttribute("display", m === "spr" ? "inline" : "none");
+  plG.setAttribute("display", m === "spr" ? "inline" : "none");
+  document.getElementById("tqWrap").style.display = m === "spr" ? "block" : "none";
+  document.getElementById("magL").textContent = m === "spr" ? "Detent hold" : "Magnet hold";
+  document.getElementById("st1").textContent = m === "spr"
+    ? "A spring ball plunger in the base presses into a groove under the tail. The groove sits 0.3 mm past the ball, so the spring pushes the tail onto its stop; the stop sets the position."
+    : "The magnet holds the tail on its steel stop; the stop sets the position.";
+  document.getElementById("st4").textContent = m === "spr"
+    ? "The other ball rides up a 30° ramp under the tail, drops into its own groove and snaps the tail onto the other stop."
+    : "The pin leaves the slot exactly as the tail reaches the other stop, and the other magnet latches it.";
+  document.getElementById("note").textContent = m === "spr"
+    ? `Detent model: Ø2.5 ball pushed with a constant ${FPL} N (M4 plunger, assumed), Ø2 × 0.4 grooves, no friction. The plungers sit at different radii (17 and 21 mm) so neither ball crosses the other groove. Set each plunger so its ball stands 0.85 mm above the base top at full stroke.`
+    : "Magnet force is approximate (N52 Ø5 × 2.5 on a steel pin, about 2 N at contact). The firmware always enters from the side that matches the current objective; the 2X vs 10X image tells it which one is in.";
+  render();
+}
 function magnetForce(gap) { return 2.0 / Math.pow(1 + gap / 0.8, 2); }  // N, rough N52 Ø5 x 2.5 on steel
 function render() {
   T.setAttribute("transform", `rotate(${theta} ${P[0]} ${P[1]})`);
@@ -161,16 +243,26 @@ function render() {
   document.getElementById("onaxis").textContent = on;
   document.getElementById("cap").textContent = captured ? "yes, driving the turret" : "no";
   const g1 = RS * rad(theta), g2 = RS * rad(90 - theta);           // arc gap to each stop at the magnet
-  const f = Math.max(magnetForce(g1), magnetForce(g2));
-  const tq = f * RS;
-  document.getElementById("mag").textContent = (theta < 0.05 || theta > 89.95) ? `latched, ${f.toFixed(1)} N → ${tq.toFixed(0)} N·mm` : `${f.toFixed(2)} N (gap ${Math.min(g1, g2).toFixed(1)} mm)`;
+  const latchedNow = theta < 0.05 || theta > 89.95;
   let push = "—";
-  if (captured) { const r = Math.hypot(XPIN - P[0], y - P[1]); const tqNeed = magnetForce(g1) * RS - magnetForce(g2) * RS; push = `${Math.max(0, tqNeed / r).toFixed(2)} N (arm ${r.toFixed(1)} mm)`; }
+  const rPin = Math.hypot(XPIN - P[0], y - P[1]);
+  if (mode === "mag") {
+    const f = Math.max(magnetForce(g1), magnetForce(g2));
+    const tq = f * RS;
+    document.getElementById("mag").textContent = latchedNow ? `latched, ${f.toFixed(1)} N → ${tq.toFixed(0)} N·mm` : `${f.toFixed(2)} N (gap ${Math.min(g1, g2).toFixed(1)} mm)`;
+    if (captured) { const tqNeed = magnetForce(g1) * RS - magnetForce(g2) * RS; push = `${Math.max(0, tqNeed / rPin).toFixed(2)} N (arm ${rPin.toFixed(1)} mm)`; }
+  } else {
+    const thc = Math.min(89.98, Math.max(0.02, theta)), tq = detentTorque(thc);
+    document.getElementById("mag").textContent = latchedNow ? `latched, ${(theta < 45 ? holdTq : holdTq2).toFixed(0)} N·mm to unlatch` : `${tq >= 0 ? "+" : "−"}${Math.abs(tq).toFixed(0)} N·mm now`;
+    if (captured) push = `${(Math.abs(tq) / rPin).toFixed(2)} N (arm ${rPin.toFixed(1)} mm)`;
+    tqDot.setAttribute("cx", px(theta)); tqDot.setAttribute("cy", pyy(tq));
+    for (let i = 0; i < 2; i++) { const lift = ballZ(i, thc) - ZFREE; balls[i].setAttribute("fill", lift < -0.01 ? "#f59e0b" : "#9ca3af"); }
+  }
   document.getElementById("push").textContent = push;
   const ph = document.getElementById("phase");
   if (blocked) ph.innerHTML = '<span class="bad">Blocked.</span> The pin hit the fork from the wrong side, which would push the tail into its stop. Back off and come in from the other end of the band.';
   else if (captured) ph.innerHTML = 'The pin is in the slot. Every millimetre of carriage travel turns the turret; at 45° the pin is closest to the pivot (23.3 mm).';
-  else if (theta < 0.05) ph.innerHTML = '<span class="ok">10X on the optical axis.</span> Tail latched on the 10X stop by its magnet. Move the pin down (−Y) through the band to switch to 2X.';
+  else if (theta < 0.05) ph.innerHTML = '<span class="ok">10X on the optical axis.</span> Tail latched on the 10X stop by its ' + (mode === "spr" ? 'spring detent' : 'magnet') + '. Move the pin down (−Y) through the band to switch to 2X.';
   else ph.innerHTML = '<span class="ok">2X on the optical axis.</span> Tail latched on the 2X stop. Move the pin up (+Y) through the band to switch back to 10X.';
 }
 function run(from, to, preset) {
@@ -185,6 +277,8 @@ document.getElementById("py").addEventListener("input", e => { if (anim) cancelA
 document.getElementById("to2").onclick = () => run(45, -45, 0);
 document.getElementById("to10").onclick = () => run(-45, 45, 90);
 document.getElementById("wrong").onclick = () => run(-45, 45, 0);
+document.getElementById("lMag").onclick = () => setMode("mag");
+document.getElementById("lSpr").onclick = () => setMode("spr");
 document.getElementById("reset").onclick = () => { if (anim) cancelAnimationFrame(anim); theta = 0; y = 45; captured = false; blocked = false; render(); };
 render();
 </script>

@@ -4,7 +4,8 @@ import(path : "onshape/std/common.fs", version : "3132.0");
 // Compact Plate Imager - Z stage v4 (from v3): +-10 mm, built-in fixed stops, 4 printed parts.
 // Changes from v3:
 //  1. Motor mount is its own part: a 4 mm plate that drops into a 1 mm locating pocket on the frame top bar
-//     (4 x M3 into short heat-set inserts). The NEMA 11 bolts to the plate on the bench (4 x M2.5 from below,
+//     (4 x M3 + washers into short heat-set inserts; Ø5 holes and a 1 mm wider pocket give +-0.8 mm float
+//     to line the lead screw up with the nut before tightening). The NEMA 11 bolts to the plate on the bench (4 x M2.5 from below,
 //     heads sit in clearance pockets in the top bar), so the motor clamp no longer needs set screws.
 //  2. The lead nut bolts to a small "nut block" on the bench. The block slides into a slot in the carrier wing
 //     from the open front (-y), guided by two rails, and is side-mounted: its front flange bolts to the wing's
@@ -243,7 +244,7 @@ export const zStageV4 = defineFeature(function(context is Context, id is Id, def
         }
         // extra cutters: motor-plate locating pocket, nut-block slot (guide rails left in the wing)
         var ex = [];
-        ex = append(ex, mkBox(context, id + "pk", vector(XM - 16.15, -W - 1, ZPB), vector(XM + 16.15, W + 1, ZTT + 1)));
+        ex = append(ex, mkBox(context, id + "pk", vector(XM - 17, -W - 1, ZPB), vector(XM + 17, W + 1, ZTT + 1)));   // +-1 mm float in x (y open)
         ex = append(ex, mkBox(context, id + "slL", vector(XM - SX, -W - 1, zW0 - 1), vector(XM + SX, YBE + 0.1, zW0 + 1.05)));
         ex = append(ex, mkBox(context, id + "slM", vector(XM - RI, -W - 1, zW0 + 0.9), vector(XM + RI, YBE + 0.1, zW0 + 3.1)));
         ex = append(ex, mkBox(context, id + "slU", vector(XM - SX, -W - 1, zW0 + 2.95), vector(XM + SX, YBE + 0.1, zW1 + 1)));
@@ -280,7 +281,7 @@ export const zStageV4 = defineFeature(function(context is Context, id is Id, def
         {
             for (var sy in [-22, 22])
             {
-                ph = append(ph, Zh(XM + sx, sy, ZPB - 1, ZMF + 1, dC));        // M3 x 8 into the top bar inserts
+                ph = append(ph, Zh(XM + sx, sy, ZPB - 1, ZMF + 1, 5.0));       // M3 x 8 + washer, oversized: +-0.8 mm alignment float
             }
         }
         partM(context, id + "mp", [mkBox(context, id + "mpB", vector(XM - 16, -W, ZPB), vector(XM + 16, W, ZMF))],

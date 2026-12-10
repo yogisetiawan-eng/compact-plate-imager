@@ -6,10 +6,10 @@ import(path : "onshape/std/common.fs", version : "3132.0");
 //  1. Motor mount is its own part: a 4 mm plate that drops into a 1 mm locating pocket on the frame top bar
 //     (4 x M3 into short heat-set inserts). The NEMA 11 bolts to the plate on the bench (4 x M2.5 from below,
 //     heads sit in clearance pockets in the top bar), so the motor clamp no longer needs set screws.
-//  2. The lead nut bolts to a small "nut block" on the bench. The block slides into a dovetail-style slot in
-//     the carrier wing from the open front (-y), on two rails that taper 0.15 mm (wedge fit, no play when pushed
-//     home). The lead screw then threads down through the nut and locks the block in place: no fasteners inside
-//     the flexure. Nut-specific holes live on the cheap block, not on the flexure.
+//  2. The lead nut bolts to a small "nut block" on the bench. The block slides into a slot in the carrier wing
+//     from the open front (-y), guided by two rails, and is side-mounted: its front flange bolts to the wing's
+//     front face with 2 x M3 x 12 screws driven horizontally from the front (bolted joint = no play). All nut
+//     fasteners are reachable from the front; nut-specific holes live on the cheap block, not on the flexure.
 //  3. Inner blade pairs 2 mm further apart so the thicker wing (7.6 mm) clears the blades at the stops.
 // Blades unchanged (0.6 mm): sag of the free carrier under its own weight (~1 mm) is the travel-direction
 // stiffness doing its job; the lead screw holds position. See cad/README.md for the thickness trade-off.
@@ -103,14 +103,6 @@ function partM(context is Context, id is Id, solids is array, specs is array, ex
 }
 
 
-function tiltX(context is Context, id is Id, q is Query, y0 is number, z0 is number, slope is number)
-{
-    // rotate about the x axis through (0, y0, z0): +y end rises by slope per mm
-    opTransform(context, id, { "bodies" : q,
-            "transform" : rotationAround(line(vector(0, y0, z0) * millimeter, vector(1, 0, 0)), atan(slope)) });
-}
-
-
 annotation { "Feature Type Name" : "Z Stage v4", "Feature Type Description" : "Printed Z flexure with built-in stops, separate motor mount and slide-in nut block, +-10 mm" }
 export const zStageV4 = defineFeature(function(context is Context, id is Id, definition is map)
     precondition
@@ -175,7 +167,10 @@ export const zStageV4 = defineFeature(function(context is Context, id is Id, def
         const YBE = 12;                        // block back end (slot end) y
         const SX = BX + 0.1;                   // slot half width
         const RI = GI + 0.1;                   // rail inner edge
-        const XW1 = XM + SX + 3.5;             // wing far end
+        const XW1 = XM + SX + 5.7;             // wing far end (wall carries the far side-mount screw)
+        const zWm = (zW0 + zW1) / 2;
+        const xS1 = XM - 15;                   // side-mount screw, near side
+        const xS2 = XM + SX + 2.85;            // side-mount screw, far side (centre of the far wall)
 
         const dIns = 4.0;
         const dC = 3.4;
@@ -241,14 +236,17 @@ export const zStageV4 = defineFeature(function(context is Context, id is Id, def
         {
             mh = append(mh, Zh(pt[0], pt[1], -1, 4, dIns));
         }
-        // extra cutters: motor-plate locating pocket, nut-block slot (rails left in the wing, upper face tapered)
+        // side-mount screws for the nut block: M3 thread-forming into the wing front face
+        for (var xs in [xS1, xS2])
+        {
+            mh = append(mh, Yh(xs, zWm, -W - 1, -W + 10, 2.6));
+        }
+        // extra cutters: motor-plate locating pocket, nut-block slot (guide rails left in the wing)
         var ex = [];
         ex = append(ex, mkBox(context, id + "pk", vector(XM - 16.15, -W - 1, ZPB), vector(XM + 16.15, W + 1, ZTT + 1)));
         ex = append(ex, mkBox(context, id + "slL", vector(XM - SX, -W - 1, zW0 - 1), vector(XM + SX, YBE + 0.1, zW0 + 1.05)));
-        ex = append(ex, mkBox(context, id + "slM", vector(XM - RI, -W - 1, zW0 + 0.9), vector(XM + RI, YBE + 0.1, zW0 + 3.2)));
-        const slU = mkBox(context, id + "slU", vector(XM - SX, -W - 1, zW0 + 2.9), vector(XM + SX, YBE + 0.1, zW1 + 1));
-        tiltX(context, id + "slUt", slU, -W, zW0 + 2.9, 0.15 / (YBE + W));   // rail top rises 0.15 mm toward the slot end
-        ex = append(ex, slU);
+        ex = append(ex, mkBox(context, id + "slM", vector(XM - RI, -W - 1, zW0 + 0.9), vector(XM + RI, YBE + 0.1, zW0 + 3.1)));
+        ex = append(ex, mkBox(context, id + "slU", vector(XM - SX, -W - 1, zW0 + 2.95), vector(XM + SX, YBE + 0.1, zW1 + 1)));
         partM(context, id + "mono", s, mh, ex, "Z stage v4 flexure (single part, stops built in)", cFlex, mat);
 
         // ================= NUT BLOCK (slides into the wing from the front) =================
@@ -257,12 +255,16 @@ export const zStageV4 = defineFeature(function(context is Context, id is Id, def
         nh = append(nh, Zh(XM, 0, zW1 - 3.6, zW1 + 1, 18.4));                  // flange recess (flush)
         nh = append(nh, Zh(XM, -7.5, zW0 - 1, zW1, 2.6));                      // 2 x M3 thread-forming, match your nut
         nh = append(nh, Zh(XM, 7.5, zW0 - 1, zW1, 2.6));
-        nh = append(nh, Yh(XM, zW0 + 2, -W - 1, -W + 8, 2.6));                 // M3 pull hole to extract the block
+        for (var xs in [xS1, xS2])
+        {
+            nh = append(nh, Yh(xs, zWm, -W - 5, -W + 1, 3.4));                 // side-mount screws, M3 x 12
+        }
         var ng = [];
         ng = append(ng, mkBox(context, id + "gp", vector(XM + GI, -W - 1, zW0 + 1.0), vector(XM + BX + 1, YBE + 1, zW0 + 3.0)));
         ng = append(ng, mkBox(context, id + "gm", vector(XM - BX - 1, -W - 1, zW0 + 1.0), vector(XM - GI, YBE + 1, zW0 + 3.0)));
-        partM(context, id + "nb", [mkBox(context, id + "nbB", vector(XM - BX, -W, zW0), vector(XM + BX, YBE, zW1))],
-            nh, ng, "Nut block (slides in from the front)", cMount, mat);
+        partM(context, id + "nb", [mkBox(context, id + "nbB", vector(XM - BX, -W, zW0), vector(XM + BX, YBE, zW1)),
+                    mkBox(context, id + "nbF", vector(xS1 - 4.5, -W - 4, zW0), vector(xS2 + 3, -W, zW1))],
+            nh, ng, "Nut block (side-mounted from the front)", cMount, mat);
 
         // ================= MOTOR MOUNT PLATE =================
         var ph = [];

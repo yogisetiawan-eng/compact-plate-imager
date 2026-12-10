@@ -178,12 +178,12 @@ heat-set inserts: 2 motor pocket, 4 lens-mount back, 2 clamp, 4 mounting.
 Same flexure as v3 (0.6 mm blades, 42 mm PETG / 48 mm PETG-CF, fixed stops at ±10.7 mm), with three changes:
 
 1. **Separate motor mount plate.** The 4 mm plate drops into a 1 mm locating pocket on the frame top bar and is held by 4 × M3 × 8 screws into M3 × 4 short heat-set inserts. The NEMA 11 bolts to the plate on the bench (4 × M2.5 × 8 from below; the heads sit in Ø5.5 clearance pockets in the top bar). There are no pocket walls or set screws any more, and the printed flexure is 85 mm tall instead of 101 mm.
-2. **Slide-in nut block.** The lead nut bolts to a small block on the bench (2 × M3 thread-forming, Ø2.6, ±7.5 mm on the y axis, flange flush in a Ø18.4 × 3.6 recess; adapt the block to your nut). The block slides into the carrier wing from the open front on two rails. The rail tops rise 0.15 mm toward the closed end, giving a wedge fit with no play when the block is pushed home. Once the lead screw is threaded through the nut, the block can't come out. An M3 pull hole in the block's front face is for removing it.
+2. **Side-mounted nut block.** The lead nut bolts to a small block on the bench (2 × M3 thread-forming, Ø2.6, ±7.5 mm on the y axis, flange flush in a Ø18.4 × 3.6 recess; adapt the block to your nut). The block slides into the carrier wing from the open front, guided by two rails with 0.05 mm clearance. Its 4 mm front flange then bolts to the wing's front face with 2 × M3 × 12 screws put in horizontally from the front, into Ø2.6 thread-forming holes. The bolted joint leaves no play, and every nut fastener can be reached from the front.
 3. The inner blade pairs are 2 mm further apart (wing 7.6 mm thick). The wing clears the blades by at least 1.4 mm at the stops. The motor top is at z ≈ 120.
 
-Onshape interference check: the only contact is between the flexure and the nut block on the two rails, which is the intended 0.05 mm wedge.
+Onshape interference check (flexure, nut block, motor plate, lens mount, motor) in both versions: no interferences.
 
-**Assembly:** push the nut block (with nut) in from the front → drop the motor, with its plate and screw, in from the top → turn the screw by hand until it threads through the nut → screw the plate down → slide in the lens mount.
+**Assembly:** push the nut block (with nut) in from the front and fit its 2 side screws → drop the motor, with its plate and screw, in from the top → turn the screw by hand until it threads through the nut → screw the plate down → slide in the lens mount.
 
 **Blade thickness and sag:** the carrier alone (~55–60 g) on 0.57 N/mm (PETG) hangs about 1 mm with nothing holding it. That is the flexure's stiffness in the travel direction, and the lead screw takes it out. Making the blades thicker at the same stress needs longer blades, and the stiffness only grows as t^1.5:
 

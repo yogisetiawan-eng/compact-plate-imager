@@ -216,3 +216,15 @@ The feature has a **Drive** parameter. **Non-captive** is the default; **Externa
   4. Turn the screw down through the motor, M3 end first, through the top bar, blades and clamp block, until its end is about 12 mm above the base top with the blades straight.
   5. Tighten the clamp screw from the front.
   6. Run the full travel, then tighten the plate.
+
+## Objective turret (`objective_turret.fs`, feature "Objective Turret" in both v4 Part Studios)
+
+This is a passive two-position turret for the Thorlabs RMS10X (10X, NA 0.25, WD 10.6) and the Olympus PLN2X (2X, NA 0.06, WD 5.8). Both have a 45 mm parfocal length, so the shoulders sit at z 86 and both focus at about 131. There is no motor.
+
+- **Pivot:** at (−21, 0), clear of the Ø30 tube lens. Two MR105ZZ bearings sit back-to-back in the turret hub on an ISO 7379 Ø5 × 10 shoulder screw (M4) that screws into an M4 insert in the base. A wave washer under the head removes the play, and a 0.6 mm shim sits under the lower inner race.
+- **Objectives:** both are 21 mm from the pivot and the turret rotates 90° between them. Each sits in a printed RMS seat: tap it 0.800"-36, or press in an RMS adapter.
+- **Positions:** the tail carries a Ø5 × 2.5 N52 magnet flush in each side face. In each position, a magnet pulls the tail onto a hardened Ø3 × 14 dowel at r 27 (pressed into the base). Any stop error is scaled by 21/27 at the objective.
+- **Switching:** a Ø3 pin on the XY plate carriage runs along Y at x = −44.3 in a parking band outside the imaging range. It enters the open slot of the fork (z 121–126, on the post), and the slot turns the turret 90°. The pin leaves the slot exactly as the tail reaches the other stop. Moving −Y switches 10X → 2X; moving +Y switches 2X → 10X. Coming from the wrong side, the pin is blocked, so the firmware picks the direction from the current objective (2X and 10X images are easy to tell apart).
+- **Mounting:** the base bolts to the lens mount top with 4 × M3 × 12 into M3 inserts at (16, −21), (16, 19), (−12, −21), (−12, 19). Those holes are new in the lens mount, and an already-printed lens mount can be drilled Ø4 × 6 for the inserts. The flexure is not changed.
+- **Checks:** the interference check is clean in both positions, apart from the stop dowels' press fit and the Z-drive placeholders.
+- **Simulation:** `docs/turret-sim/index.html`, a top-view kinematics simulation using the same geometry.

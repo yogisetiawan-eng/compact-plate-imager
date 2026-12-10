@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Objective turret switching simulation</title>
+<style>
+  :root { --bg:#fbfaf7; --fg:#1f1e1c; --mute:#6b6a65; --line:#d9d6cd; --card:#ffffff; --acc:#c2410c; --ok:#15803d; --bad:#b91c1c; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#1b1a18; --fg:#ecebe6; --mute:#a3a199; --line:#3a3935; --card:#242320; --acc:#fb923c; --ok:#4ade80; --bad:#f87171; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 20px 40px; }
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 4px; }
+  .sub { color: var(--mute); margin: 0 0 18px; }
+  .wrap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; }
+  @media (max-width: 820px) { .wrap { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  svg { width: 100%; height: auto; display: block; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin: 10px 0; }
+  button { font: inherit; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
+  button:hover { border-color: var(--acc); }
+  input[type=range] { width: 100%; }
+  .kv { display:grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-variant-numeric: tabular-nums; }
+  .kv div:nth-child(odd) { color: var(--mute); }
+  .big { font-size: 18px; font-weight: 600; }
+  .phase { margin-top: 10px; padding: 10px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); min-height: 64px; }
+  .ok { color: var(--ok); } .bad { color: var(--bad); }
+  ol { padding-left: 20px; margin: 8px 0 0; } li { margin: 3px 0; }
+  .note { color: var(--mute); font-size: 13px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Passive objective turret: how a switch works</h1>
+  <p class="sub">Top view of the turret on the Z stage, using the exact Onshape geometry. The red pin rides on the XY plate carriage and moves along Y at x = −44.3 mm, in the parking band outside the imaging range.</p>
+  <div class="wrap">
+    <div class="card">
+      <svg id="v" viewBox="-72 -48 104 96" role="img" aria-label="Top view of the turret, stops, magnets and carriage pin"></svg>
+      <label for="py" style="display:block;margin-top:8px;color:var(--mute)">Carriage pin Y position (drag)</label>
+      <input id="py" type="range" min="-45" max="45" step="0.1" value="45">
+      <div class="row">
+        <button id="to2">Switch 10X → 2X (pin moves −Y)</button>
+        <button id="to10">Switch 2X → 10X (pin moves +Y)</button>
+        <button id="wrong">Try the wrong direction</button>
+        <button id="reset">Reset</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="kv">
+        <div>On optical axis</div><div class="big" id="onaxis">RMS10X</div>
+        <div>Turret angle</div><div id="ang">0.0°</div>
+        <div>Pin Y</div><div id="pyv">45.0 mm</div>
+        <div>Pin in slot</div><div id="cap">no</div>
+        <div>Magnet hold</div><div id="mag">—</div>
+        <div>Pin push needed</div><div id="push">—</div>
+      </div>
+      <div class="phase" id="phase"></div>
+      <ol class="note" style="color:var(--fg)">
+        <li>The magnet holds the tail on its steel stop; the stop sets the position.</li>
+        <li>The pin enters the open fork slot at the mouth.</li>
+        <li>As the carriage keeps moving, the slot forces the turret to turn 90°.</li>
+        <li>The pin leaves the slot exactly as the tail reaches the other stop, and the other magnet latches it.</li>
+      </ol>
+      <p class="note">Magnet force is approximate (N52 Ø5 × 2.5 on a steel pin, about 2 N at contact). The firmware always enters from the side that matches the current objective; the 2X vs 10X image tells it which one is in.</p>
+    </div>
+  </div>
+</main>
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const P = [-21, 0], D = 21, RS = 27, TW = 3, RF = 33, SLOT = 1.7, XPIN = -21 - RF * Math.SQRT1_2;
+const TA = 135, SA = Math.asin(4.5 / RS) * 180 / Math.PI;
+const rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI;
+const S1 = [P[0] + RS * Math.cos(rad(TA - SA)), P[1] + RS * Math.sin(rad(TA - SA))];
+const S2 = [P[0] + RS * Math.cos(rad(TA + 90 + SA)), P[1] + RS * Math.sin(rad(TA + 90 + SA))];
+const v = document.getElementById("v");
+const css = getComputedStyle(document.documentElement);
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); (parent || v).appendChild(e); return e; }
+const C = { fg: css.getPropertyValue("--fg").trim(), mute: css.getPropertyValue("--mute").trim(), line: css.getPropertyValue("--line").trim() };
+
+// world group: flip Y so drawing coordinates = Onshape x, y (mm)
+const W = el("g", { transform: "scale(1,-1)" });
+el("rect", { x: -41, y: -27, width: 64, height: 53, fill: "#e8c58a", opacity: 0.35, stroke: C.mute, "stroke-width": 0.25 }, W);      // turret base
+el("rect", { x: -23, y: -27, width: 46, height: 50, fill: "none", stroke: C.mute, "stroke-width": 0.25, "stroke-dasharray": "1 1" }, W); // lens mount
+el("circle", { cx: 0, cy: 0, r: 15, fill: "none", stroke: C.mute, "stroke-width": 0.3, "stroke-dasharray": "0.8 0.8" }, W);            // tube lens
+el("line", { x1: XPIN, y1: -46, x2: XPIN, y2: 46, stroke: "#dc2626", "stroke-width": 0.3, "stroke-dasharray": "1.2 1", opacity: 0.6 }, W);
+// turret (local frame = 10X position), rotated about P
+const T = el("g", {}, W);
+const tc = "#f2a33a", tcs = "#9a5b12";
+el("rect", { x: -21, y: -21, width: 21, height: 21, fill: tc, stroke: tcs, "stroke-width": 0.25 }, T);
+el("circle", { cx: 0, cy: 0, r: 13, fill: tc, stroke: tcs, "stroke-width": 0.25 }, T);
+el("circle", { cx: -21, cy: -21, r: 13, fill: tc, stroke: tcs, "stroke-width": 0.25 }, T);
+const tail = el("g", { transform: `rotate(${TA} ${P[0]} ${P[1]})` }, T);
+el("rect", { x: P[0], y: -TW, width: RS + 7, height: 2 * TW, fill: tc, stroke: tcs, "stroke-width": 0.25 }, tail);
+el("rect", { x: P[0] + 17, y: -5, width: RF - 17, height: 10, fill: "#d9822b", opacity: 0.85, stroke: tcs, "stroke-width": 0.25 }, tail);   // fork (upper level)
+el("rect", { x: P[0] + 19, y: -SLOT, width: RF - 19 + 0.6, height: 2 * SLOT, fill: "#fbfaf7", stroke: tcs, "stroke-width": 0.2 }, tail);   // slot
+el("rect", { x: P[0] + RS - 2.5, y: -TW - 0.05, width: 5, height: 1.0, fill: "#9ca3af" }, tail);   // magnet (CW face)
+el("rect", { x: P[0] + RS - 2.5, y: TW - 0.95, width: 5, height: 1.0, fill: "#9ca3af" }, tail);   // magnet (CCW face)
+el("circle", { cx: P[0], cy: P[1], r: 7.5, fill: tc, stroke: tcs, "stroke-width": 0.25 }, T);
+el("circle", { cx: P[0], cy: P[1], r: 2.5, fill: "#9ca3af", stroke: tcs, "stroke-width": 0.2 }, T);
+// objectives (seen from above)
+el("circle", { cx: 0, cy: 0, r: 12, fill: "#1f2937", stroke: "#111", "stroke-width": 0.25 }, T);
+el("circle", { cx: 0, cy: 0, r: 7, fill: "#374151" }, T);
+el("circle", { cx: -21, cy: -21, r: 12, fill: "#d1d5db", stroke: "#6b7280", "stroke-width": 0.25 }, T);
+el("circle", { cx: -21, cy: -21, r: 9, fill: "#e5e7eb" }, T);
+// fixed parts on top
+el("circle", { cx: S1[0], cy: S1[1], r: 1.5, fill: "#6b7280", stroke: "#111", "stroke-width": 0.2 }, W);
+el("circle", { cx: S2[0], cy: S2[1], r: 1.5, fill: "#6b7280", stroke: "#111", "stroke-width": 0.2 }, W);
+el("line", { x1: -3, y1: 0, x2: 3, y2: 0, stroke: "#16a34a", "stroke-width": 0.35 }, W);
+el("line", { x1: 0, y1: -3, x2: 0, y2: 3, stroke: "#16a34a", "stroke-width": 0.35 }, W);
+const pin = el("circle", { cx: XPIN, cy: 45, r: 1.5, fill: "#dc2626", stroke: "#7f1d1d", "stroke-width": 0.3 }, W);
+// labels (unflipped)
+const L = (x, y, t, a = "start", c = C.fg) => { const e = el("text", { x, y: -y, "font-size": 2.6, fill: c, "text-anchor": a }); e.textContent = t; return e; };
+L(0, -17.5, "optical axis", "middle", "#16a34a");
+L(-70, S1[1] - 1, "stop 10X →", "start", C.mute);
+L(-70, S2[1] - 1, "stop 2X →", "start", C.mute);
+L(XPIN + 1.6, 43, "XY carriage pin path", "start", "#dc2626");
+const lab10 = el("text", { "font-size": 3, fill: "#fff", "text-anchor": "middle", "font-weight": 600 }); lab10.textContent = "10X";
+const lab2 = el("text", { "font-size": 3, fill: "#111", "text-anchor": "middle", "font-weight": 600 }); lab2.textContent = "2X";
+
+let theta = 0, y = 45, blocked = false, captured = false, anim = null;
+const rot = (p, a) => { const c = Math.cos(rad(a)), s = Math.sin(rad(a)); const dx = p[0] - P[0], dy = p[1] - P[1]; return [P[0] + dx * c - dy * s, P[1] + dx * s + dy * c]; };
+
+function pinLocal(py, th) { // pin in turret-local coords along the tail ray: a (radial), d (perpendicular)
+  const q = rot([XPIN, py], -th), dx = q[0] - P[0], dy = q[1] - P[1];
+  const u = [Math.cos(rad(TA)), Math.sin(rad(TA))];
+  return { a: dx * u[0] + dy * u[1], d: -dx * u[1] + dy * u[0] };
+}
+function step(ny) { // advance the pin to ny in 0.05 mm steps with contact handling
+  blocked = false;
+  const n = Math.max(1, Math.ceil(Math.abs(ny - y) / 0.05));
+  const dy = (ny - y) / n;
+  for (let i = 0; i < n; i++) {
+    const cy = y + dy;
+    const r0 = Math.hypot(XPIN - P[0], y - P[1]), r = Math.hypot(XPIN - P[0], cy - P[1]);
+    const loc = pinLocal(cy, theta);
+    if (!captured && loc.a > 30 && loc.a < RF + 1.5 && Math.abs(loc.d) < 3.5 && r < r0) captured = true;   // funnel at the slot mouth
+    if (captured) {
+      if (r > RF + 0.2) { captured = false; theta = Math.round(theta / 90) * 90; y = cy; continue; }
+      const alpha = ((deg(Math.atan2(cy - P[1], XPIN - P[0])) % 360) + 360) % 360;
+      const nt = alpha - TA;
+      if (nt < -2 || nt > 92) { blocked = true; break; }
+      theta = Math.min(90, Math.max(0, nt)); y = cy; continue;
+    }
+    const inMouth = loc.a > 30 && Math.abs(loc.d) < 3.5;                                                   // leaving through the open slot
+    if (!inMouth && loc.a > 17 - 1.5 && loc.a < RF + 1.5 && Math.abs(loc.d) < 5 + 1.5) { blocked = true; break; }   // hit the fork from outside
+    y = cy;
+  }
+  render();
+}
+function magnetForce(gap) { return 2.0 / Math.pow(1 + gap / 0.8, 2); }  // N, rough N52 Ø5 x 2.5 on steel
+function render() {
+  T.setAttribute("transform", `rotate(${theta} ${P[0]} ${P[1]})`);
+  pin.setAttribute("cy", y);
+  const p10 = rot([0, 0], theta), p2 = rot([-21, -21], theta);
+  lab10.setAttribute("x", p10[0]); lab10.setAttribute("y", -p10[1] + 1);
+  lab2.setAttribute("x", p2[0]); lab2.setAttribute("y", -p2[1] + 1);
+  document.getElementById("py").value = y;
+  document.getElementById("pyv").textContent = y.toFixed(1) + " mm";
+  document.getElementById("ang").textContent = theta.toFixed(1) + "°";
+  const on = theta < 0.05 ? "RMS10X" : theta > 89.95 ? "PLN2X" : "moving…";
+  document.getElementById("onaxis").textContent = on;
+  document.getElementById("cap").textContent = captured ? "yes, driving the turret" : "no";
+  const g1 = RS * rad(theta), g2 = RS * rad(90 - theta);           // arc gap to each stop at the magnet
+  const f = Math.max(magnetForce(g1), magnetForce(g2));
+  const tq = f * RS;
+  document.getElementById("mag").textContent = (theta < 0.05 || theta > 89.95) ? `latched, ${f.toFixed(1)} N → ${tq.toFixed(0)} N·mm` : `${f.toFixed(2)} N (gap ${Math.min(g1, g2).toFixed(1)} mm)`;
+  let push = "—";
+  if (captured) { const r = Math.hypot(XPIN - P[0], y - P[1]); const tqNeed = magnetForce(g1) * RS - magnetForce(g2) * RS; push = `${Math.max(0, tqNeed / r).toFixed(2)} N (arm ${r.toFixed(1)} mm)`; }
+  document.getElementById("push").textContent = push;
+  const ph = document.getElementById("phase");
+  if (blocked) ph.innerHTML = '<span class="bad">Blocked.</span> The pin hit the fork from the wrong side, which would push the tail into its stop. Back off and come in from the other end of the band.';
+  else if (captured) ph.innerHTML = 'The pin is in the slot. Every millimetre of carriage travel turns the turret; at 45° the pin is closest to the pivot (23.3 mm).';
+  else if (theta < 0.05) ph.innerHTML = '<span class="ok">10X on the optical axis.</span> Tail latched on the 10X stop by its magnet. Move the pin down (−Y) through the band to switch to 2X.';
+  else ph.innerHTML = '<span class="ok">2X on the optical axis.</span> Tail latched on the 2X stop. Move the pin up (+Y) through the band to switch back to 10X.';
+}
+function run(from, to, preset) {
+  if (anim) cancelAnimationFrame(anim);
+  if (preset !== undefined) { theta = preset; captured = false; }
+  y = from; blocked = false; render();
+  const t0 = performance.now(), dur = 3200;
+  const tick = t => { const k = Math.min(1, (t - t0) / dur); const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; step(from + (to - from) * e); if (k < 1 && !blocked) anim = requestAnimationFrame(tick); };
+  anim = requestAnimationFrame(tick);
+}
+document.getElementById("py").addEventListener("input", e => { if (anim) cancelAnimationFrame(anim); step(parseFloat(e.target.value)); });
+document.getElementById("to2").onclick = () => run(45, -45, 0);
+document.getElementById("to10").onclick = () => run(-45, 45, 90);
+document.getElementById("wrong").onclick = () => run(-45, 45, 0);
+document.getElementById("reset").onclick = () => { if (anim) cancelAnimationFrame(anim); theta = 0; y = 45; captured = false; blocked = false; render(); };
+render();
+</script>
+</body>
+</html>

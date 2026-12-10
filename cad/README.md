@@ -197,3 +197,26 @@ Onshape interference check (flexure, nut block, motor plate, lens mount, motor) 
 **Materials:** Custom materials are set on all 4 printed parts, using the same values as v3.
 
 **Print:** lay the flexure on its back face (y = +27) with no supports. Print the nut block flat and the motor plate with its top face down.
+
+### v4 drive: Dings non-captive actuator under the base (default)
+
+The feature has a **Drive** parameter. **Non-captive** is the default; **External** brings back the motor-on-top version.
+
+- **Motor:** Dings 11N2110R4-137SMSEC-FMX-002. From the Dings catalog: size 11 non-captive, 1.8°, 1.0 A, 33.35 mm body, 117 g, 4 × M2.5 tapped 2.5 mm deep minimum on a 23 mm square, Ø22 × 1.5 pilot. Screw: Ø4.77 (0.188"), lead 5.08 mm (code R), so 0.0254 mm per full step (1.6 µm at 1/16 microstepping). Length 137 mm, with an M3×0.5 × 6 mm end. The rear encoder housing is assumed to be 16 mm long; measure yours.
+- **Layout:** the motor and its nut are static. The motor hangs face-up under the base on a 4 mm plate. The plate is held by 4 × M3 × 8 with washers into M3 × 4 inserts from below; its Ø5 holes give ±0.8 mm of alignment float. The motor bolts to the plate with 4 × M2.5 × 6, whose heads sit in Ø5.5 pockets in the base. The screw moves with the carrier. It is gripped by a split clamp block in the wing: the same slot, rails and 2 side screws as the nut block, plus one M3 × 40 clamp screw put in from the front.
+- **Heights (z = 0 at the base underside):**
+  - Motor face −4, body down to −37.4, encoder down to about −53.4.
+  - Screw bottom −40 at mid travel (range −50.7 to −29.3), so it stays inside the motor and encoder.
+  - Screw tip 97 at mid travel (86 to 108). Nothing fixed sits above the top bar (85.3); before, the motor top was at 120.
+  - The module needs about 55 mm of free space under the base, either on standoffs or over a cutout.
+- **Assembly:**
+  1. Bolt the motor to the plate on the bench.
+  2. Turn the screw into the motor by hand, M3 end up.
+  3. Slide the clamp block in from the front and fit its 2 side screws. Leave the clamp screw loose.
+  4. Push the screw up from below through the base, the blades, the clamp block and the top bar. Snug the plate screws.
+  5. Turn the screw to set its height: tip about 12 mm above the top bar with the blades straight.
+  6. Tighten the clamp screw from the front.
+  7. Run the full travel, then tighten the plate.
+- **Notes:**
+  - The standard nut has some backlash. The load reverses only below about −8.8 mm of travel. Anti-backlash nut option "A" exists for future orders.
+  - The 18.7° lead angle may let the screw back-drive when the motor is unpowered under load. Keep a reduced holding current.

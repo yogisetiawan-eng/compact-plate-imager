@@ -17,7 +17,19 @@ import(path : "onshape/std/common.fs", version : "3132.0");
 // Print the flexure lying on its back face (y = +27): blades are vertical walls, no supports.
 //   PETG     : E 1810 MPa, tensile 34 MPa (PETG HF)        -> t 0.6, L 42 mm
 //   PETG-CF  : E 2460 MPa, tensile 35-59 MPa (PETG-CF)     -> t 0.6, L 48 mm
+// Drive (default): Dings 11N2110R4-137SMSEC-FMX-002 non-captive actuator, size 11, 33.35 mm body + rear encoder
+// (assumed 16 mm), Ø4.77 screw, lead 5.08 mm (0.0254 mm per full step), 137 mm screw, M3x0.5 x 6 end. Motor and
+// nut are static, hung face-up under the base on a 4 mm plate (4 x M3 from below, Ø5 float holes); the screw
+// moves with the carrier and is gripped by a split clamp block in the wing (clamp screw from the front).
 // All dimensions mm. Column axis = Z at x = y = 0, nominal (Z = 0) position.
+
+export enum DriveType
+{
+    annotation { "Name" : "Non-captive, motor under base (Dings 11N2110R4-137)" }
+    NONCAPTIVE,
+    annotation { "Name" : "External lead screw, motor on top" }
+    EXTERNAL
+}
 
 export enum StageMaterial
 {
@@ -111,11 +123,15 @@ export const zStageV4 = defineFeature(function(context is Context, id is Id, def
         annotation { "Name" : "Version (material)" }
         definition.version is StageMaterial;
 
+        annotation { "Name" : "Drive" }
+        definition.drive is DriveType;
+
         annotation { "Name" : "Show optical column (reference)" }
         definition.showColumn is boolean;
     }
     {
         const cf = definition.version == StageMaterial.PETG_CF;
+        const nc = definition.drive == DriveType.NONCAPTIVE;
 
         // ---- blade sizing (printed-part data, see header); materials assigned as Custom in the Part Studio
         const t = 0.6;
@@ -173,6 +189,13 @@ export const zStageV4 = defineFeature(function(context is Context, id is Id, def
         const xS1 = XM - 15;                   // side-mount screw, near side
         const xS2 = XM + SX + 2.85;            // side-mount screw, far side (centre of the far wall)
 
+        // non-captive drive: motor face-up under the base
+        const ZF = -4;                         // motor face (plate z -4..0)
+        const LM = 33.35;                      // Dings 11-2110 body length
+        const LE = 16;                         // rear encoder housing (assumed, measure yours)
+        const SB = -40;                        // screw bottom at mid travel (stays inside motor + encoder)
+        const SLen = 137;                      // screw length incl. 6 mm M3 end
+
         const dIns = 4.0;
         const dC = 3.4;
         const dCB = 6.2;
@@ -205,14 +228,32 @@ export const zStageV4 = defineFeature(function(context is Context, id is Id, def
         var mh = [];
         // top bar: Ø8 screw clearance, M3 inserts for the motor plate, clearance pockets for the motor screw heads
         mh = append(mh, Zh(XM, 0, ZTB - 1, ZTT + 1, 8));
-        for (var sx in [-12, 12])
+        if (nc)
+        {
+            mh = append(mh, Zh(XM, 0, -1, 6, 8));                                   // screw through the base
+            for (var sx in [-12, 12])
+            {
+                for (var sy in [-22, 22])
+                {
+                    mh = append(mh, Zh(XM + sx, sy, -1, 4.5, dIns));             // M3 x 4 insert, plate from below
+                }
+            }
+            for (var sx in [-11.5, 11.5])
+            {
+                for (var sy in [-11.5, 11.5])
+                {
+                    mh = append(mh, Zh(XM + sx, sy, -1, 3, 5.5));                // motor screw heads
+                }
+            }
+        }
+        for (var sx in (nc ? [] : [-12, 12]))
         {
             for (var sy in [-22, 22])
             {
                 mh = append(mh, Zh(XM + sx, sy, ZTB - 1, ZPB + 0.5, dIns));     // M3 x 4 short insert
             }
         }
-        for (var sx in [-11.5, 11.5])
+        for (var sx in (nc ? [] : [-11.5, 11.5]))
         {
             for (var sy in [-11.5, 11.5])
             {
@@ -244,7 +285,10 @@ export const zStageV4 = defineFeature(function(context is Context, id is Id, def
         }
         // extra cutters: motor-plate locating pocket, nut-block slot (guide rails left in the wing)
         var ex = [];
-        ex = append(ex, mkBox(context, id + "pk", vector(XM - 17, -W - 1, ZPB), vector(XM + 17, W + 1, ZTT + 1)));   // +-1 mm float in x (y open)
+        if (!nc)
+        {
+            ex = append(ex, mkBox(context, id + "pk", vector(XM - 17, -W - 1, ZPB), vector(XM + 17, W + 1, ZTT + 1)));   // +-1 mm float in x (y open)
+        }
         ex = append(ex, mkBox(context, id + "slL", vector(XM - SX, -W - 1, zW0 - 1), vector(XM + SX, YBE + 0.1, zW0 + 1.05)));
         ex = append(ex, mkBox(context, id + "slM", vector(XM - RI, -W - 1, zW0 + 0.9), vector(XM + RI, YBE + 0.1, zW0 + 3.1)));
         ex = append(ex, mkBox(context, id + "slU", vector(XM - SX, -W - 1, zW0 + 2.95), vector(XM + SX, YBE + 0.1, zW1 + 1)));
@@ -252,39 +296,57 @@ export const zStageV4 = defineFeature(function(context is Context, id is Id, def
 
         // ================= NUT BLOCK (slides into the wing from the front) =================
         var nh = [];
-        nh = append(nh, Zh(XM, 0, zW0 - 1, zW1 + 1, 10.5));                    // nut body
-        nh = append(nh, Zh(XM, 0, zW1 - 3.6, zW1 + 1, 18.4));                  // flange recess (flush)
-        nh = append(nh, Zh(XM, -7.5, zW0 - 1, zW1, 2.6));                      // 2 x M3 thread-forming, match your nut
-        nh = append(nh, Zh(XM, 7.5, zW0 - 1, zW1, 2.6));
+        var ng = [];
+        if (nc)
+        {
+            // split clamp on the lead screw: slit in the y = 0 plane toward +x, M3 clamp screw from the front
+            nh = append(nh, Zh(XM, 0, zW0 - 1, zW1 + 1, 4.9));
+            nh = append(nh, Yh(XM + 7, zWm, -W - 5, -0.3, 3.4));
+            nh = append(nh, Yh(XM + 7, zWm, 0.3, YBE - 1, 2.6));               // M3 x 40 clamp screw, thread-forming
+            ng = append(ng, mkBox(context, id + "csl", vector(XM, -0.4, zW0 - 1), vector(XM + BX + 1, 0.4, zW1 + 1)));
+        }
+        else
+        {
+            nh = append(nh, Zh(XM, 0, zW0 - 1, zW1 + 1, 10.5));                // nut body
+            nh = append(nh, Zh(XM, 0, zW1 - 3.6, zW1 + 1, 18.4));              // flange recess (flush)
+            nh = append(nh, Zh(XM, -7.5, zW0 - 1, zW1, 2.6));                  // 2 x M3 thread-forming, match your nut
+            nh = append(nh, Zh(XM, 7.5, zW0 - 1, zW1, 2.6));
+        }
         for (var xs in [xS1, xS2])
         {
             nh = append(nh, Yh(xs, zWm, -W - 5, -W + 1, 3.4));                 // side-mount screws, M3 x 12
         }
-        var ng = [];
         ng = append(ng, mkBox(context, id + "gp", vector(XM + GI, -W - 1, zW0 + 1.0), vector(XM + BX + 1, YBE + 1, zW0 + 3.0)));
         ng = append(ng, mkBox(context, id + "gm", vector(XM - BX - 1, -W - 1, zW0 + 1.0), vector(XM - GI, YBE + 1, zW0 + 3.0)));
         partM(context, id + "nb", [mkBox(context, id + "nbB", vector(XM - BX, -W, zW0), vector(XM + BX, YBE, zW1)),
                     mkBox(context, id + "nbF", vector(xS1 - 4.5, -W - 4, zW0), vector(xS2 + 3, -W, zW1))],
-            nh, ng, "Nut block (side-mounted from the front)", cMount, mat);
+            nh, ng, nc ? "Screw clamp block (side-mounted from the front)" : "Nut block (side-mounted from the front)", cMount, mat);
 
         // ================= MOTOR MOUNT PLATE =================
+        var p0 = ZPB;
+        var p1 = ZMF;
+        if (nc)
+        {
+            p0 = ZF;
+            p1 = 0;
+        }
         var ph = [];
-        ph = append(ph, Zh(XM, 0, ZPB - 1, ZMF + 1, 22.4));                    // NEMA 11 pilot boss
+        ph = append(ph, Zh(XM, 0, p0 - 1, p1 + 1, 22.4));                      // NEMA 11 pilot boss
         for (var sx in [-11.5, 11.5])
         {
             for (var sy in [-11.5, 11.5])
             {
-                ph = append(ph, Zh(XM + sx, sy, ZPB - 1, ZMF + 1, 2.9));       // M2.5 x 8 from below into the motor
+                ph = append(ph, Zh(XM + sx, sy, p0 - 1, p1 + 1, 2.9));         // M2.5 x 6 into the motor face (2.5 deep min)
             }
         }
         for (var sx in [-12, 12])
         {
             for (var sy in [-22, 22])
             {
-                ph = append(ph, Zh(XM + sx, sy, ZPB - 1, ZMF + 1, 5.0));       // M3 x 8 + washer, oversized: +-0.8 mm alignment float
+                ph = append(ph, Zh(XM + sx, sy, p0 - 1, p1 + 1, 5.0));         // M3 x 8 + washer, oversized: +-0.8 mm alignment float
             }
         }
-        partM(context, id + "mp", [mkBox(context, id + "mpB", vector(XM - 16, -W, ZPB), vector(XM + 16, W, ZMF))],
+        partM(context, id + "mp", [mkBox(context, id + "mpB", vector(XM - 16, -W, p0), vector(XM + 16, W, p1))],
             ph, [], "Motor mount plate", cMount, mat);
 
         // ================= LENS MOUNT (unchanged) =================
@@ -307,14 +369,28 @@ export const zStageV4 = defineFeature(function(context is Context, id is Id, def
 
         // ================= BOUGHT PARTS (placeholders) =================
         const cBlack = color(0.1, 0.1, 0.12);
-        partM(context, id + "mot", [mkBox(context, id + "motB", vector(XM - 14, -14, ZMF), vector(XM + 14, 14, ZMF + 32)),
-                    mkCyl(context, id + "motP", vector(XM, 0, ZMF - 2), vector(XM, 0, ZMF + 0.5), 11)],
-            [], [], "NEMA 11 external lead-screw stepper (placeholder)", cBlack, undefined);
-        partM(context, id + "scr", [mkCyl(context, id + "scrC", vector(XM, 0, 8), vector(XM, 0, ZMF - 2), 3)], [], [],
-            "Lead screw (placeholder)", color(0.6, 0.6, 0.65), undefined);
-        partM(context, id + "nut", [mkCyl(context, id + "nutF", vector(XM, 0, zW1 - 3.6), vector(XM, 0, zW1 - 0.2), 8.9),
-                    mkCyl(context, id + "nutB", vector(XM, 0, zW0 - 7), vector(XM, 0, zW1 - 3.5), 5.1)],
-            [], [], "Lead nut, anti-backlash (placeholder)", color(0.75, 0.6, 0.3), undefined);
+        if (nc)
+        {
+            partM(context, id + "mot", [mkBox(context, id + "motB", vector(XM - 14, -14, ZF - LM), vector(XM + 14, 14, ZF)),
+                        mkCyl(context, id + "motP", vector(XM, 0, ZF - 0.5), vector(XM, 0, ZF + 1.5), 11)],
+                [], [], "Dings 11N2110R4-137 non-captive stepper (placeholder)", cBlack, undefined);
+            partM(context, id + "enc", [mkCyl(context, id + "encC", vector(XM, 0, ZF - LM - LE), vector(XM, 0, ZF - LM), 13.5)], [], [],
+                "Rear encoder (placeholder, length assumed)", cBlack, undefined);
+            partM(context, id + "scr", [mkCyl(context, id + "scrC", vector(XM, 0, SB), vector(XM, 0, SB + SLen - 6), 2.385),
+                        mkCyl(context, id + "scrE", vector(XM, 0, SB + SLen - 6.5), vector(XM, 0, SB + SLen), 1.5)], [], [],
+                "Lead screw 4.77 x 137, moves with the carrier (placeholder)", color(0.6, 0.6, 0.65), undefined);
+        }
+        else
+        {
+            partM(context, id + "mot", [mkBox(context, id + "motB", vector(XM - 14, -14, ZMF), vector(XM + 14, 14, ZMF + 32)),
+                        mkCyl(context, id + "motP", vector(XM, 0, ZMF - 2), vector(XM, 0, ZMF + 0.5), 11)],
+                [], [], "NEMA 11 external lead-screw stepper (placeholder)", cBlack, undefined);
+            partM(context, id + "scr", [mkCyl(context, id + "scrC", vector(XM, 0, 8), vector(XM, 0, ZMF - 2), 3)], [], [],
+                "Lead screw (placeholder)", color(0.6, 0.6, 0.65), undefined);
+            partM(context, id + "nut", [mkCyl(context, id + "nutF", vector(XM, 0, zW1 - 3.6), vector(XM, 0, zW1 - 0.2), 8.9),
+                        mkCyl(context, id + "nutB", vector(XM, 0, zW0 - 7), vector(XM, 0, zW1 - 3.5), 5.1)],
+                [], [], "Lead nut, anti-backlash (placeholder)", color(0.75, 0.6, 0.3), undefined);
+        }
 
         if (definition.showColumn)
         {
@@ -326,4 +402,4 @@ export const zStageV4 = defineFeature(function(context is Context, id is Id, def
             partM(context, id + "rO10", [mkCyl(context, id + "obj10", vector(0, 0, 86), vector(0, 0, 120.4), 10)], [], [], "REF RMS10X", cRef, undefined);
             partM(context, id + "rO2", [mkCyl(context, id + "obj2", vector(-26, 0, 86), vector(-26, 0, 125.2), 10)], [], [], "REF PLN2X", cRef, undefined);
         }
-    }, { version : StageMaterial.PETG, showColumn : true });
+    }, { version : StageMaterial.PETG, drive : DriveType.NONCAPTIVE, showColumn : true });

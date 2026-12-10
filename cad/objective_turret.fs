@@ -17,6 +17,11 @@ import(path : "onshape/std/common.fs", version : "3132.0");
 //    into a Ø2 x 0.4 groove under the tail whose centre is 0.3 mm further from the stop, so the spring pushes the
 //    tail onto its stop (the stop still sets the position). Set the plunger so the ball stands 0.85 mm above the
 //    base top at full stroke (0.25 above the turret face); 30 deg ramps under the tail edges cam the free ball down.
+//  - Latch option TOGGLE: one over-centre spring strut pushes the turret both ways. A Ø3 crank pin in a boss under
+//    the turret (r 8 from P, at 180 deg in the 10X position) and a Ø3 anchor dowel in the base (r 21 from P at
+//    225 deg) carry a compression strut (cradle caps + guide rod + spring OD 4.6, wire 0.6, L0 15, ~1.9 N/mm) in a
+//    pocket in the base top. Dead centre is at 45 deg of travel, so the spring holds whichever stop the turret is on
+//    (~50 N*mm) and snaps it the rest of the way once the pin has carried it past the middle.
 // Printed: turret + base. Bought: objectives, bearings, shoulder screw, dowels, magnets.
 
 export enum TurretPosition
@@ -32,7 +37,9 @@ export enum TurretLatch
     annotation { "Name" : "Magnets (N52 on the stop dowels)" }
     MAGNET,
     annotation { "Name" : "Spring ball plungers (detent grooves)" }
-    SPRING
+    SPRING,
+    annotation { "Name" : "Over-centre toggle spring (strut in the base)" }
+    TOGGLE
 }
 
 export enum TurretMaterial
@@ -119,6 +126,11 @@ export const objectiveTurret = defineFeature(function(context is Context, id is 
         const ZF1 = 126;
         const phi = definition.position == TurretPosition.TWO ? 90 : 0;
         const spring = definition.latch == TurretLatch.SPRING;
+        const toggle = definition.latch == TurretLatch.TOGGLE;
+        const RB = 8;                          // toggle crank pin radius (turret)
+        const DT = 21;                         // toggle anchor distance from P, at 225 deg (dead centre at 45 deg of travel)
+        const ZA = 78;                         // strut axis height (in a pocket in the base top)
+        const AT = [PX + DT * cos(225 * degree), PY + DT * sin(225 * degree)];
         const RD1 = 17;                        // 10X plunger radius from the pivot
         const RD2 = 21;                        // 2X plunger radius (different, so no ball crosses the other groove)
         const DA = 3.5;                        // plunger angle beside the tail centre (deg)
@@ -158,6 +170,23 @@ export const objectiveTurret = defineFeature(function(context is Context, id is 
                 bt = append(bt, mkCyl(context, id + ("bQ" ~ i), vector(dp[0], dp[1], ZB1 - 1.5), vector(dp[0], dp[1], ZB1 + 1), 1.5));    // ball exit
             }
         }
+        if (toggle)
+        {
+            bt = append(bt, mkCyl(context, id + "kA", vector(AT[0], AT[1], ZA - 2.5), vector(AT[0], AT[1], ZB1 + 1), 3.4));
+            bt = append(bt, mkCyl(context, id + "kAd", vector(AT[0], AT[1], ZB0 + 1), vector(AT[0], AT[1], ZA - 2), 1.45));   // anchor dowel, press
+            for (var j = 0; j <= 12; j += 1)
+            {
+                const th = 7.5 * j;
+                const bx = PX + RB * cos((180 + th) * degree);
+                const by = PY + RB * sin((180 + th) * degree);
+                const ln = sqrt((bx - AT[0]) ^ 2 + (by - AT[1]) ^ 2);
+                const an = atan2(by - AT[1], bx - AT[0]) / degree;
+                bt = append(bt, mkCyl(context, id + ("kB" ~ j), vector(bx, by, ZA - 2.5), vector(bx, by, ZB1 + 1), 2.1));
+                const fb = mkBox(context, id + ("kF" ~ j), vector(AT[0], AT[1] - 2.8, ZA - 2.5), vector(AT[0] + ln, AT[1] + 2.8, ZB1 + 1));
+                rotZ(context, id + ("kFr" ~ j), fb, AT[0], AT[1], an);
+                bt = append(bt, fb);
+            }
+        }
         partM(context, id + "base", bs, bt, "Turret base (bolts to lens mount, 4 x M3 x 12)", cP);
 
         // ================= TURRET (printed), built in the RMS10X-on-axis position =================
@@ -190,6 +219,11 @@ export const objectiveTurret = defineFeature(function(context is Context, id is 
         const cx = PX + RS * ux;
         const cy = PY + RS * uy;
         const zm = (ZT0 + ZS) / 2;
+        if (toggle)
+        {
+            ts = append(ts, mkCyl(context, id + "kBoss", vector(PX, PY, ZT0), vector(PX, PY, ZS), 10.5));
+            tt = append(tt, mkCyl(context, id + "kPh", vector(PX - RB, PY, ZT0 - 1), vector(PX - RB, PY, ZT0 + 4), 1.45));   // crank pin, press
+        }
         if (spring)
         {
             for (var i = 0; i < 2; i += 1)
@@ -208,7 +242,7 @@ export const objectiveTurret = defineFeature(function(context is Context, id is 
                 tt = append(tt, rp);
             }
         }
-        else
+        if (!spring && !toggle)
         {
         tt = append(tt, mkCyl(context, id + "tM1", vector(cx - (TW + 0.1) * tx, cy - (TW + 0.1) * ty, zm), vector(cx - (TW - 2.5) * tx, cy - (TW - 2.5) * ty, zm), 2.55));
         tt = append(tt, mkCyl(context, id + "tM2", vector(cx + (TW + 0.1) * tx, cy + (TW + 0.1) * ty, zm), vector(cx + (TW - 2.5) * tx, cy + (TW - 2.5) * ty, zm), 2.55));
@@ -229,7 +263,7 @@ export const objectiveTurret = defineFeature(function(context is Context, id is 
                 mkCyl(context, id + "o2b", vector(PX, PY - D, ZS), vector(PX, PY - D, ZS + 35), 12),
                 mkCyl(context, id + "o2n", vector(PX, PY - D, ZS + 35), vector(PX, PY - D, ZS + 39.1), 9)];
         var mags = [];
-        if (!spring)
+        if (!spring && !toggle)
         {
             mags = [mkCyl(context, id + "m1c", vector(cx - TW * tx, cy - TW * ty, zm), vector(cx - (TW - 2.5) * tx, cy - (TW - 2.5) * ty, zm), 2.5),
             mkCyl(context, id + "m2c", vector(cx + TW * tx, cy + TW * ty, zm), vector(cx + (TW - 2.5) * tx, cy + (TW - 2.5) * ty, zm), 2.5)];
@@ -240,12 +274,12 @@ export const objectiveTurret = defineFeature(function(context is Context, id is 
         }
         partM(context, id + "o10", o10, [], "RMS10X Thorlabs (10X, NA 0.25, WD 10.6)", cBlack);
         partM(context, id + "o2", o2, [], "PLN2X Olympus (2X, NA 0.06, WD 5.8)", color(0.85, 0.85, 0.88));
-        if (!spring)
+        if (!spring && !toggle)
         {
             partM(context, id + "m1", [mags[0]], [], "Magnet N52 Ø5 x 2.5 (10X stop)", cSteel);
             partM(context, id + "m2", [mags[1]], [], "Magnet N52 Ø5 x 2.5 (2X stop)", cSteel);
         }
-        else
+        else if (spring)
         {
             for (var i = 0; i < 2; i += 1)
             {
@@ -259,6 +293,32 @@ export const objectiveTurret = defineFeature(function(context is Context, id is 
                             qCreatedBy(id + ("plK" ~ i), EntityType.BODY)], [],
                     i == 0 ? "Ball spring plunger M4 (10X detent)" : "Ball spring plunger M4 (2X detent)", cSteel);
             }
+        }
+
+        else
+        {
+            // over-centre strut, drawn at the current position
+            const bx = PX + RB * cos((180 + phi) * degree);
+            const by = PY + RB * sin((180 + phi) * degree);
+            const ln = sqrt((bx - AT[0]) ^ 2 + (by - AT[1]) ^ 2);
+            const an = atan2(by - AT[1], bx - AT[0]) / degree;
+            const ax = AT[0];
+            const ay = AT[1];
+            partM(context, id + "kPin", [mkCyl(context, id + "kPinC", vector(bx, by, ZA - 1.5), vector(bx, by, ZT0 + 4), 1.5)], [],
+                "Toggle crank pin Ø3 x 8.1, hardened (pressed into turret boss)", cSteel);
+            partM(context, id + "kDow", [mkCyl(context, id + "kDowC", vector(ax, ay, ZB0 + 1), vector(ax, ay, ZB1), 1.5)], [],
+                "Toggle anchor dowel Ø3 x 8, hardened (pressed into base)", cSteel);
+            const cA = [mkCyl(context, id + "kcA", vector(ax, ay, ZA), vector(ax + 2.5, ay, ZA), 2.3),
+                    mkCyl(context, id + "kRod", vector(ax + 2.5, ay, ZA), vector(ax + 9.5, ay, ZA), 1.0)];
+            const cAt = mkCyl(context, id + "kcAt", vector(ax, ay, ZA - 3), vector(ax, ay, ZA + 3), 1.55);
+            const cB = [mkCyl(context, id + "kcB", vector(ax + ln - 2.5, ay, ZA), vector(ax + ln, ay, ZA), 2.3)];
+            const cBt = mkCyl(context, id + "kcBt", vector(ax + ln, ay, ZA - 3), vector(ax + ln, ay, ZA + 3), 1.55);
+            const sp = [mkCyl(context, id + "kSp", vector(ax + 2.5, ay, ZA), vector(ax + ln - 2.5, ay, ZA), 2.3)];
+            const spt = mkCyl(context, id + "kSpt", vector(ax + 2.4, ay, ZA), vector(ax + ln - 2.4, ay, ZA), 1.7);
+            rotZ(context, id + "kRot", qUnion(concatenateArrays([cA, cB, sp, [cAt, cBt, spt]])), ax, ay, an);
+            partM(context, id + "kCapA", cA, [cAt], "Toggle strut cap A + Ø2 guide rod (anchor end, cradle on dowel)", cSteel);
+            partM(context, id + "kCapB", cB, [cBt], "Toggle strut cap B (crank end, cradle on pin)", cSteel);
+            partM(context, id + "kSpr", sp, [spt], "Toggle spring: compression, OD 4.6, wire 0.6, L0 15, ~1.9 N/mm, solid <= 7.5", color(0.55, 0.6, 0.7));
         }
 
         // fixed: stops, pivot stack

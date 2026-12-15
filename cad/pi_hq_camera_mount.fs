@@ -2,15 +2,15 @@ FeatureScript 3149;
 import(path : "onshape/std/common.fs", version : "3149.0");
 
 // Pi HQ camera mount for the "X-Y-Optics Assembly" Part Studio (imported instrument, Y is up).
-// v6 (simplified, v5 geometry): 72 mm camera stack (carrier face = HQ board underside, to lens front), because the C mount is extended with a
-// 3D printed part. The lens front stays 2 mm under the objectives plate (y 92), so the HQ board underside drops to
+// v7: 72 mm camera stack (carrier face = HQ board underside, to lens front), because the C mount is extended
+// with a 3D printed part. Plain bracket, support-free flat carrier. The lens front stays 2 mm under the objectives plate (y 92), so the HQ board underside drops to
 // y 18 and the shelf to y 7.5 .. 14. The Y stage base under the shelf (Y belt, belt idler screw and bearing) is
 // ignored for now, at Yose's request: the base will be reworked around this.
 // The camera and lens stand straight up under the objective turret, centred where the objectives sit when switched
 // in (x 85.0, z -5.0: PLN2X / RMS10X centre, 31 mm slider stroke between them).
 // Turret switching clearance (real part shapes, slider swept over its whole rail, -1 .. +49 mm in z): the lens body
 // (30 mm) is where the limits are, as in v4: >= 1.8 mm at the nominal centre and >= 1.5 mm anywhere in the
-// adjustment range x -1 / +0.5, z -3 / +1 (shelf opening = hard stops). In x the lens sits in a 33.6 mm gap
+// adjustment range x -1 / +0.5, z -3 / +1 (slot ends in the carrier = hard stops). In x the lens sits in a 33.6 mm gap
 // between the objectives belt clamp screw (-x; swap that SHCS M3 x 8 for a BHCS before using x < 0) and the laser
 // break-out board standoff (+x). In z the limit is the laser distance sensor mount (+z).
 // Two printed parts:
@@ -19,8 +19,9 @@ import(path : "onshape/std/common.fs", version : "3149.0");
 //    carrier, 4 M3 nut traps underneath (z -31 / +22), a solid spine and back block 12 mm
 //    above the deck and one solid wedge to the flange (6.5 mm key bores to the lower flange screws). No tall walls
 //    near the carrier, so the clamp screws are reachable from above and from the front.
-//  - CAMERA CARRIER. Drops into the opening, 4 HQ bosses (30 x 30, M2.5 thread-forming, 4 mm standoff), two 5 mm
-//    ears on the -z and +z sides with slots: 4 x M3 x 12 + DIN 9021 M4 washers (OD 12) clamp it anywhere in the range.
+//  - CAMERA CARRIER. One 4 mm plate on the shelf top, printed face-down with zero support. 4 HQ bosses (30 x 30,
+//    M2.5 thread-forming) in a pocket (2.5 mm board-back clearance) with a 22 mm through window; 4 slots
+//    (4.5 x 7.0): 4 x M3 x 12 + DIN 9021 M4 washers (OD 12) clamp it anywhere in the range, slot ends are the stops.
 //    Nothing of the mount sits +x of x 109.5 (the front), so the camera is pulled back from the Y belt idler.
 //  - Camera and turret both ride the Z carriage, so the lens-objective gap never changes with focus.
 
@@ -108,7 +109,7 @@ export const piHqCameraMount = defineFeature(function(context is Context, id is 
         const fy1 = 73.5;    // stays below the FFC clamp at y 75
         const fz1 = -47.6;   // stays clear of the objectives belt idler holder (z >= -47)
         const yBlk = yTop + 12;   // top of the spine and back block (y 26)
-        // shelf opening = hard stops for the carrier (half-size 20): x -1 / +0.5, z -3 / +1 (see clearance note above)
+        // shelf opening: clearance under the carrier window (the carrier's slots are the stops)
         const opX0 = 21;
         const opX1 = 20.5;
         const opZ0 = 23;
@@ -120,8 +121,7 @@ export const piHqCameraMount = defineFeature(function(context is Context, id is 
         const padZ1 = 20;          // below the laser-scanner connector (z 23.6, x < 72) ...
         const padZ2 = 32.5;        // ... beyond x 73.5 the shelf runs out to z 32.5 under the +z ear
         const xZ2 = 73.5;
-        const tEar = 5;            // ear thickness (ears are outside the board footprint)
-
+        
         // ===== BRACKET =====
         var solids = [];
         var tools = [];
@@ -135,7 +135,7 @@ export const piHqCameraMount = defineFeature(function(context is Context, id is 
         solids = append(solids, mkBox(context, id + "spine", vector(xF + tF, yTop - 0.5, zLo), vector(padX1, yBlk, -40)));
         solids = append(solids, mkBox(context, id + "backblk", vector(xF + tF, yTop - 0.5, zLo), vector(ax - 21.5, yBlk, padZ1)));
         solids = append(solids, prismZ(context, id + "wedge", [[xF + 5.9, yTop - 0.5], [xF + 5.9, 66], [92, yTop - 0.5]], zLo, fz1));
-        // opening for the carrier; its walls stop the carrier at the edge of the clash-free range
+        // opening under the carrier (extra depth under its window)
         tools = append(tools, mkBox(context, id + "open", vector(ax - opX0, yS0 - 1, az - opZ0), vector(ax + opX1, yTop + 1, az + opZ1)));
         // clamp screws: 3.4 through + square M3 nut trap (5.6 wide, 2.6 deep) from below
         var k = 0;
@@ -156,35 +156,39 @@ export const piHqCameraMount = defineFeature(function(context is Context, id is 
         finish(context, id + "bracket", solids, tools, "Pi HQ mount - bracket", color(0.95, 0.55, 0.1));
 
         // ===== CAMERA CARRIER =====
-        var cs = [];
+        // One flat plate (y 14 .. 18) lying on the shelf top, printed face-down on that underside: everything else
+        // grows straight up from it (pocket and window open to the top, bosses as columns, vertical slots and pilot
+        // holes), so it needs no support. The slot ends are the hard stops of the adjustment range.
+        const pcX0 = 20;     // plate x extent: cx - 20 .. cx + 22 (back block at x 63.5, bracket end at x 109.5)
+        const pcX1 = 22;
+        const pcZ0 = 31;     // plate z extent: cz - 31 .. cz + 33 (spine at z -40, deck end at z 32.5)
+        const pcZ1 = 33;
+        const tFloor = 1.5;  // floor under the board edges; 2.5 mm board-back clearance above it
+        const plate = mkBox(context, id + "cplate", vector(cx - pcX0, yTop, cz - pcZ0), vector(cx + pcX1, yB, cz + pcZ1));
+        opBoolean(context, id + "cpk", { "tools" : qUnion([
+                    mkBox(context, id + "cpocket", vector(cx - 19.5, yTop + tFloor, cz - 19.5), vector(cx + 19.5, yB + 1, cz + 19.5)),
+                    mkBox(context, id + "cwin", vector(cx - 11, yTop - 1, cz - 19.5), vector(cx + 11, yB + 1, cz + 19.5))]),
+                "targets" : plate, "operationType" : BooleanOperationType.SUBTRACTION });
+        var cs = [plate];
         var ct = [];
-        cs = append(cs, mkBox(context, id + "cmain", vector(cx - 20, yTop - 3.5, cz - 20), vector(cx + 20, yTop, cz + 20)));
-        // ears on the -z and +z sides, resting on the shelf top
-        cs = append(cs, mkBox(context, id + "cearN", vector(cx - 18, yTop, cz - 31), vector(cx + 18, yTop + tEar, cz - 20)));
-        cs = append(cs, mkBox(context, id + "cearP", vector(cx - 7, yTop, cz + 20), vector(cx + 20.5, yTop + tEar, cz + 33)));
-        // strips that tie the ears to the plate (inside the opening, 0.5 mm under the board)
-        cs = append(cs, mkBox(context, id + "ctieN", vector(cx - 18, yTop - 3.5, cz - 20), vector(cx + 18, yB - 0.5, cz - 18)));
-        cs = append(cs, mkBox(context, id + "ctieP", vector(cx - 7, yTop - 3.5, cz + 18), vector(cx + 20, yB - 0.5, cz + 20)));
         k = 0;
         for (var sx in [-1, 1])
             for (var sz in [-1, 1])
             {
-                cs = append(cs, cylY(context, id + ("boss" ~ k), cx + sx * half, cz + sz * half, yTop, yB, 3.25));
-                ct = append(ct, cylY(context, id + ("pilot" ~ k), cx + sx * half, cz + sz * half, yTop - 4.5, yB + 1, 1.1));
+                cs = append(cs, cylY(context, id + ("boss" ~ k), cx + sx * half, cz + sz * half, yTop + tFloor - 0.1, yB, 3.25));
+                ct = append(ct, cylY(context, id + ("pilot" ~ k), cx + sx * half, cz + sz * half, yTop - 1, yB + 1, 1.1));
                 k += 1;
             }
-        // clamp slots 4.9 (x) x 7.4 (z): M3 + 1.5 mm x / 4 mm z travel, centred on the middle of the range
-        // (the screw sits at -dx, -dz from nominal); DIN 9021 M4 washers (OD 12) cover them
+        // clamp slots 4.5 (x) x 7.0 (z): an M3 shank (3.0) travels x -1 .. +0.5, z -3 .. +1 and then stops on the
+        // slot ends (screw sits at -dx, -dz from nominal); DIN 9021 M4 washers (OD 12) cover them
         k = 0;
         for (var c in clamps)
         {
             const sxc = cx + (c[0] - ax) + 0.25;
             const szc = cz + (c[1] - az) + 1;
-            ct = append(ct, mkBox(context, id + ("slot" ~ k), vector(sxc - 2.45, yTop - 4, szc - 3.7), vector(sxc + 2.45, yTop + tEar + 1, szc + 3.7)));
+            ct = append(ct, mkBox(context, id + ("slot" ~ k), vector(sxc - 2.25, yTop - 1, szc - 3.5), vector(sxc + 2.25, yB + 1, szc + 3.5)));
             k += 1;
         }
-        // central window under the board (components / connector)
-        ct = append(ct, mkBox(context, id + "cwin", vector(cx - 10, yTop - 4.5, cz - 10), vector(cx + 10, yB + 1, cz + 10)));
         finish(context, id + "carrier", cs, ct, "Pi HQ mount - camera carrier", color(0.2, 0.5, 0.9));
 
         if (definition.showRef)

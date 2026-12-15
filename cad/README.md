@@ -239,7 +239,20 @@ fold mirror: the Raspberry Pi HQ camera (CS mount + C-CS adapter) and a C-mount 
 the objective turret, centred where the objectives sit when switched in: **x 85.0, z -5.0** (PLN2X centre in the
 model; the RMS10X sits 31 mm further -z, so one 31 mm slider stroke puts it at the same spot).
 
-### v6: 72 mm stack, simplified bracket (current)
+### v7: support-free camera carrier (current)
+
+The carrier is now one flat 4 mm plate (y 14 .. 18) lying on the shelf top. **Print it face-down on its flat
+underside (the face that sits on the shelf): no supports, no overhangs, no bridges.** Everything grows straight up:
+the pocket under the HQ board (1.5 mm floor, 2.5 mm board-back clearance) and the 22 mm through window open to the
+top, the 4 bosses are plain columns, the 4 clamp slots and the M2.5 pilot holes are vertical. 5.4 cm3.
+
+- Adjustment unchanged: x -1 .. +0.5, z -3 .. +1. The slot ends (4.5 x 7.0 mm) are now the hard stops (M3 shank
+  3.0); the shelf opening stays as clearance under the window.
+- Clamp: 4 x M3 x 12 + DIN 9021 M4 washers (OD 12) into the square nut traps under the bracket shelf (the bracket
+  prints deck-down, so the nut traps open onto the bed).
+- Bracket unchanged from v6.
+
+### v6: 72 mm stack, simplified bracket
 
 Same heights and carrier as v5 (below). The bracket is now plain blocks, for tool access and easy printing:
 flange + 6.5 mm deck with the carrier opening, a solid **spine** along -z (z -72.5 .. -40) and a solid **back block**

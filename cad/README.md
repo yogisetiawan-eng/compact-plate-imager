@@ -272,7 +272,7 @@ in z), against lens, adapter, HQ, carrier and bracket:
 | Objectives belt clamp screw (SHCS M3 x 8, head toward lens) | 2.0 mm | 1.0 mm at x -1: **swap for BHCS M3 x 8** (about 2.5 mm) |
 | Laser distance sensor mount | 2.6 mm | 1.6 mm (z +1) |
 | Laser break-out board mount and its screws | 2.5 mm | 2.0 mm |
-| Objectives belt clamp | 5.0 mm | 4.5 mm |
+| Objectives belt clamp | 5.0 mm | >= 3.5 mm |
 | Everything else | >= 2.7 mm | >= 2.7 mm |
 
 In x the 30 mm lens sits in a 33.6 mm gap between the belt clamp screw and the laser break-out board standoff, which

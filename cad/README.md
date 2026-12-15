@@ -239,6 +239,24 @@ fold mirror: the Raspberry Pi HQ camera (CS mount + C-CS adapter) and a C-mount 
 the objective turret, centred where the objectives sit when switched in: **x 85.0, z -5.0** (PLN2X centre in the
 model; the RMS10X sits 31 mm further -z, so one 31 mm slider stroke puts it at the same spot).
 
+### v5: 72 mm camera stack (current)
+
+The C mount is extended with a 3D printed part, so the stack from the carrier face (HQ board underside) to the lens
+front is **72 mm** (was 61). The lens front stays 2.0 mm under the objectives plate (y 92), so everything drops 11 mm:
+HQ board underside y 18, shelf y 7.5 .. 14. Feature parameters: stack height, lens-to-plate gap, lens body diameter.
+
+- The Y stage base is ignored for now (Yose): at this height the shelf sits 2 mm into the Y-stage base plate (top y
+  9.5), across the Y timing belt (y 9.2 .. 15.2, z -8.6 .. 6.5) and over base screws and the X axis flag. Nothing
+  else (Z carriage, turret, laser parts) is touched: checked against all 510 parts.
+- The clamp screws moved from the +x end to the -z / +z sides, so nothing of the mount is beyond x 109.5 (v4: 118.5).
+  Carrier: two 5 mm ears with 4.9 x 7.4 slots, 4 x M3 x 12 + DIN 9021 M4 washers (OD 12), nut traps at
+  (x 74 / 96, z -31) and (x 88 / 100, z +22). Adjustment unchanged: x -1 .. +0.5, z -3 .. +1.
+- Turret clearance: unchanged from v4 (the lens body is the limit; below y 42 the new stack is no wider than v4).
+- Stiffness (voxel FE, `calc/run_fea_v5.py`, PETG, camera + lens + printed extension 130 g): first modes
+  **49.5 Hz (z), 69.8 Hz (x)** (v4: 53.4 / 89.4), lens-top sag 11, -40, 70 um, plastic 96 g.
+
+### v4 (previous, 61 mm stack)
+
 Two printed parts (v4):
 
 - **Bracket** (orange). Bolts to the +x face of the **Z plate** (Z carriage) with the 4 existing M3 SHCS of the

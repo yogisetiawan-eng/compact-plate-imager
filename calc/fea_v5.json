@@ -1,0 +1,1 @@
+{"label": "v5 72mm stack E=1810MPa cam 130 g", "elements": 91407, "plastic_mass_g": 96.38784, "fixed_nodes": 272, "sag_um_lens_top": [11.24, -40.19, 69.92], "sag_um_board": [-15.57, -56.34, 12.85], "sag_um_shelf_tip": [-17.15, -57.38, 9.24], "modes_Hz": [49.5, 69.8, 157.6, 184.1], "mode_dir_at_lens_top": ["z", "x", "x", "z"], "time_s": 598.2}

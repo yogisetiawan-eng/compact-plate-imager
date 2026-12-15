@@ -230,3 +230,25 @@ This is a passive two-position turret for the Thorlabs RMS10X (10X, NA 0.25, WD 
 - **Mounting:** the base bolts to the lens mount top with 4 × M3 × 12 into M3 inserts at (16, −21), (16, 19), (−12, −21), (−12, 19). Those holes are new in the lens mount, and an already-printed lens mount can be drilled Ø4 × 6 for the inserts. The flexure is not changed.
 - **Checks:** the interference check is clean in both positions, apart from the stop dowels' press fit and the Z-drive placeholders.
 - **Simulation:** `docs/turret-sim/index.html`, a top-view kinematics simulation using the same geometry, with a Magnets / Spring ball plungers / Over-centre toggle switch and, for the spring versions, their torque against turret angle.
+
+## Pi HQ camera mount (`pi_hq_camera_mount.fs`, feature "Pi HQ Camera Mount")
+
+For the imported instrument in Part Studio **"X-Y-Optics Assembly"** (Y is up). Replaces the old horizontal camera,
+SM1 tube lens and fold mirror: the Raspberry Pi HQ camera (CS mount + C-CS adapter) and a C-mount tube lens stand
+straight up under the objective turret, centred on the "Optical Axis" reference (x 84.8, z -1.1).
+
+- One printed part (orange). It bolts to the +x face of the **Z plate** (Z carriage) with the 4 existing M3 SHCS of
+  the lower -z ML9 rail block, at (y, z) = (43.5, -65.6), (43.5, -50.6), (70.5, -65.6), (70.5, -50.6). Replace the
+  M3 x 8 with **M3 x 20**: heads sit on the 6 mm flange, tip moves from x 35 to 34 (5 mm thread instead of 4).
+  Change them one at a time so the carriage stays located.
+- The camera rides the Z carriage with the turret, so the lens-to-objective gap is fixed (5 mm with a 40.5 mm lens).
+- HQ board on 4 bosses (30 x 30 pattern), 4 mm standoff, M2.5 x 8 thread-forming screws into Ø2.2 pilots.
+  20 x 20 window under the board centre.
+- Shelf underside y 18.5, 3.5 mm above the Y timing belt (y 15). The Z plate sits on its rubber bumper in the model,
+  so Z only moves up and the gap only grows.
+- Remove first: Camera and Lens assembly, both SM1 1" tubes and retaining rings, the SM1 focusing tube parts.
+- Bounding-box check against the other 494 parts: clear, except the laser distance sensor mount (z 13.6-19.9,
+  y 45-108). The lens (r 15) and C-CS adapter come within 0.3 mm of it with the PLN2X slider where it is modelled
+  (PLN2X centre z -5, 3.9 mm off the optical-axis line). Trim its lower -z edge or remove it.
+- Print: flange face down is not possible (flange is vertical), so print lying on the -z side (rib2 face) or on the
+  shelf underside with supports under the flange; PETG/PETG-CF, 4 walls, 40 % infill or more.

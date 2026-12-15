@@ -250,5 +250,5 @@ straight up under the objective turret, centred on the "Optical Axis" reference 
 - Bounding-box check against the other 494 parts: clear, except the laser distance sensor mount (z 13.6-19.9,
   y 45-108). The lens (r 15) and C-CS adapter come within 0.3 mm of it with the PLN2X slider where it is modelled
   (PLN2X centre z -5, 3.9 mm off the optical-axis line). Trim its lower -z edge or remove it.
-- Print: flange face down is not possible (flange is vertical), so print lying on the -z side (rib2 face) or on the
-  shelf underside with supports under the flange; PETG/PETG-CF, 4 walls, 40 % infill or more.
+- Print standing on the shelf underside (flat), no supports: the flange is a vertical wall with only a 2 mm step
+  at y 36, the M3 holes print as horizontal holes. PETG or PETG-CF, 4 walls, 40 % infill or more.

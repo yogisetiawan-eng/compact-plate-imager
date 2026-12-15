@@ -239,7 +239,19 @@ fold mirror: the Raspberry Pi HQ camera (CS mount + C-CS adapter) and a C-mount 
 the objective turret, centred where the objectives sit when switched in: **x 85.0, z -5.0** (PLN2X centre in the
 model; the RMS10X sits 31 mm further -z, so one 31 mm slider stroke puts it at the same spot).
 
-### v5: 72 mm camera stack (current)
+### v6: 72 mm stack, simplified bracket (current)
+
+Same heights and carrier as v5 (below). The bracket is now plain blocks, for tool access and easy printing:
+flange + 6.5 mm deck with the carrier opening, a solid **spine** along -z (z -72.5 .. -40) and a solid **back block**
+behind the camera (x 54 .. 63.5), both 12 mm above the deck (top y 26), and **one solid wedge** from the flange to the
+deck (6.5 mm bores give the hex key a path to the two lower flange screws). No ribs, no gussets and no front wall:
+the 4 carrier clamp screws are open from above and from the front (+x).
+
+FE (`calc/run_fea_v6w.py`, PETG, 130 g camera stack, 1.25 mm mesh): first modes **92 Hz (z), 122 Hz (x)**,
+lens-top sag 5, -15, 24 um, plastic 108 g. Same mesh without the wedge: 33 Hz, so the wedge stays.
+(v5 ribbed version at 1 mm mesh: 49.5 / 70 Hz.)
+
+### v5: 72 mm camera stack
 
 The C mount is extended with a 3D printed part, so the stack from the carrier face (HQ board underside) to the lens
 front is **72 mm** (was 61). The lens front stays 2.0 mm under the objectives plate (y 92), so everything drops 11 mm:

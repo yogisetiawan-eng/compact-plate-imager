@@ -1,0 +1,1 @@
+{"label": "v6w wedge block 12 72mm stack E=1810MPa cam 130 g", "elements": 51309, "plastic_mass_g": 107.57500000000002, "fixed_nodes": 184, "sag_um_lens_top": [5.43, -14.98, 23.5], "sag_um_board": [-2.64, -16.34, 0.28], "sag_um_shelf_tip": [-3.3, -16.73, -1.29], "modes_Hz": [92.2, 122.3, 212.2, 246.5], "mode_dir_at_lens_top": ["z", "x", "z", "x"], "time_s": 411.5}

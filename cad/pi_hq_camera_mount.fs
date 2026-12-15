@@ -2,7 +2,7 @@ FeatureScript 3149;
 import(path : "onshape/std/common.fs", version : "3149.0");
 
 // Pi HQ camera mount for the "X-Y-Optics Assembly" Part Studio (imported instrument, Y is up).
-// v5: 72 mm camera stack (carrier face = HQ board underside, to lens front), because the C mount is extended with a
+// v6 (simplified, v5 geometry): 72 mm camera stack (carrier face = HQ board underside, to lens front), because the C mount is extended with a
 // 3D printed part. The lens front stays 2 mm under the objectives plate (y 92), so the HQ board underside drops to
 // y 18 and the shelf to y 7.5 .. 14. The Y stage base under the shelf (Y belt, belt idler screw and bearing) is
 // ignored for now, at Yose's request: the base will be reworked around this.
@@ -15,8 +15,10 @@ import(path : "onshape/std/common.fs", version : "3149.0");
 // break-out board standoff (+x). In z the limit is the laser distance sensor mount (+z).
 // Two printed parts:
 //  - BRACKET. Bolts to the +x face of the Z plate (Z carriage, x = 48) with the 4 existing M3 SHCS of the lower -z
-//    ML9 rail block (y 43.5 / 70.5, z -65.6 / -50.6), swapped for M3 x 20. Ribbed box shelf with an opening for the
-//    carrier, 4 M3 nut traps underneath (z -31 / +22), ribs and an end wall up to y 40, two gussets.
+//    ML9 rail block (y 43.5 / 70.5, z -65.6 / -50.6), swapped for M3 x 20. 6.5 mm shelf with an opening for the
+//    carrier, 4 M3 nut traps underneath (z -31 / +22), a solid spine and back block 12 mm
+//    above the deck and one solid wedge to the flange (6.5 mm key bores to the lower flange screws). No tall walls
+//    near the carrier, so the clamp screws are reachable from above and from the front.
 //  - CAMERA CARRIER. Drops into the opening, 4 HQ bosses (30 x 30, M2.5 thread-forming, 4 mm standoff), two 5 mm
 //    ears on the -z and +z sides with slots: 4 x M3 x 12 + DIN 9021 M4 washers (OD 12) clamp it anywhere in the range.
 //    Nothing of the mount sits +x of x 109.5 (the front), so the camera is pulled back from the Y belt idler.
@@ -105,7 +107,7 @@ export const piHqCameraMount = defineFeature(function(context is Context, id is 
         const fy0 = 36;
         const fy1 = 73.5;    // stays below the FFC clamp at y 75
         const fz1 = -47.6;   // stays clear of the objectives belt idler holder (z >= -47)
-        const yRib = 40;     // rib / wall top
+        const yBlk = yTop + 12;   // top of the spine and back block (y 26)
         // shelf opening = hard stops for the carrier (half-size 20): x -1 / +0.5, z -3 / +1 (see clearance note above)
         const opX0 = 21;
         const opX1 = 20.5;
@@ -127,17 +129,12 @@ export const piHqCameraMount = defineFeature(function(context is Context, id is 
         solids = append(solids, mkBox(context, id + "web", vector(padX0, yS0, zLo), vector(xF + tF, fy0 + 1, fz1)));
         solids = append(solids, mkBox(context, id + "deck", vector(padX0, yS0, zLo), vector(padX1, yTop, padZ1)));
         solids = append(solids, mkBox(context, id + "deck2", vector(xZ2, yS0, padZ1 - 1), vector(padX1, yTop, padZ2)));
-        // ribs and walls (closed box around the camera); they stay out of the ear / washer zones and the camera
-        solids = append(solids, mkBox(context, id + "ribA", vector(xF + tF, yTop - 0.5, -43.5), vector(padX1, yRib, -40)));
-        solids = append(solids, mkBox(context, id + "ribB", vector(xF + tF, yTop - 0.5, zLo), vector(padX1, yRib, -69)));
-        solids = append(solids, mkBox(context, id + "endwall", vector(padX1 - 3, yTop - 0.5, zLo), vector(padX1, yRib, az + 19.5)));
-        solids = append(solids, mkBox(context, id + "ribD", vector(padX0, yTop - 0.5, 17.5), vector(xZ2 + 4, max(30, yTop + 3), padZ1)));   // top y 30: 2.8 mm under the laser scanner (y 32.8)
-        solids = append(solids, mkBox(context, id + "ribE", vector(xZ2, yTop - 0.5, padZ2 - 2.5), vector(padX1, max(30, yTop + 3), padZ2)));
-        solids = append(solids, mkBox(context, id + "ribF", vector(xF + tF, yTop - 0.5, az + 19.5 - 3), vector(ax - 21, yRib, az + 19.5)));   // -x side of the +z ear
-        // flange gussets, between the rail-block screw heads
-        const gus = [[xF + 5.9, yTop - 0.5], [xF + 5.9, 66], [92, yTop - 0.5]];
-        solids = append(solids, prismZ(context, id + "gus1", gus, zLo, -69));
-        solids = append(solids, prismZ(context, id + "gus2", gus, -60.5, -57));
+        // stiffening, kept plain: a solid spine along -z and a solid block behind the camera (-x), both 12 mm above
+        // the deck, and one solid wedge from the flange to the deck. Nothing tall in front (+x) of or beside the
+        // carrier, so the 4 clamp screws are open from above and from the front for a hex key.
+        solids = append(solids, mkBox(context, id + "spine", vector(xF + tF, yTop - 0.5, zLo), vector(padX1, yBlk, -40)));
+        solids = append(solids, mkBox(context, id + "backblk", vector(xF + tF, yTop - 0.5, zLo), vector(ax - 21.5, yBlk, padZ1)));
+        solids = append(solids, prismZ(context, id + "wedge", [[xF + 5.9, yTop - 0.5], [xF + 5.9, 66], [92, yTop - 0.5]], zLo, fz1));
         // opening for the carrier; its walls stop the carrier at the edge of the clash-free range
         tools = append(tools, mkBox(context, id + "open", vector(ax - opX0, yS0 - 1, az - opZ0), vector(ax + opX1, yTop + 1, az + opZ1)));
         // clamp screws: 3.4 through + square M3 nut trap (5.6 wide, 2.6 deep) from below
@@ -152,6 +149,8 @@ export const piHqCameraMount = defineFeature(function(context is Context, id is 
             for (var hz in [-65.6, -50.6])
             {
                 tools = append(tools, cylX(context, id + ("m3_" ~ k), hy, hz, xF - 1, xF + tF + 1, 1.7));
+                // 6.5 mm access bore through the wedge for the screw head and the hex key
+                tools = append(tools, cylX(context, id + ("kb_" ~ k), hy, hz, xF + tF, 100, 3.25));
                 k += 1;
             }
         finish(context, id + "bracket", solids, tools, "Pi HQ mount - bracket", color(0.95, 0.55, 0.1));

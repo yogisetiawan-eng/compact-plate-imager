@@ -1,0 +1,1 @@
+{"label": "v6 block 12 72mm stack E=1810MPa cam 130 g", "elements": 46824, "plastic_mass_g": 96.36250000000001, "fixed_nodes": 184, "sag_um_lens_top": [5.03, -25.29, 33.55], "sag_um_board": [-9.35, -28.71, 3.51], "sag_um_shelf_tip": [-10.5, -29.46, 1.61], "modes_Hz": [68.1, 90.0, 172.5, 189.3], "mode_dir_at_lens_top": ["z", "x", "z", "x"], "time_s": 307.7}

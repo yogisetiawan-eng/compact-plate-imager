@@ -1,0 +1,1 @@
+{"label": "v6s no gussets block 12 72mm stack E=1810MPa cam 130 g", "elements": 44676, "plastic_mass_g": 90.99250000000002, "fixed_nodes": 184, "sag_um_lens_top": [210.18, -110.44, 39.97], "sag_um_board": [-66.34, -224.12, 8.61], "sag_um_shelf_tip": [-85.93, -238.71, 6.8], "modes_Hz": [33.0, 40.0, 103.0, 166.1], "mode_dir_at_lens_top": ["x", "x", "z", "x"], "time_s": 257.7}

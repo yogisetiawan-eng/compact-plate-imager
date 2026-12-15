@@ -1,0 +1,1 @@
+{"label": "v3 PETG", "elements": 49084, "plastic_mass_g": 45.04064, "fixed_nodes": 272, "sag_um_lens_top": [282.79, -259.39, 372.85], "sag_um_board": [-15.0, -439.26, 33.02], "sag_um_shelf_tip": [-43.89, -501.73, 1.27], "modes_Hz": [21.8, 30.7, 69.6, 138.4], "mode_dir_at_lens_top": ["z", "x", "z", "x"], "time_s": 129.5}

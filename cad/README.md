@@ -239,41 +239,59 @@ fold mirror: the Raspberry Pi HQ camera (CS mount + C-CS adapter) and a C-mount 
 the objective turret, centred where the objectives sit when switched in: **x 85.0, z -5.0** (PLN2X centre in the
 model; the RMS10X sits 31 mm further -z, so one 31 mm slider stroke puts it at the same spot).
 
-Two printed parts:
+Two printed parts (v4):
 
 - **Bracket** (orange). Bolts to the +x face of the **Z plate** (Z carriage) with the 4 existing M3 SHCS of the
   lower -z ML9 rail block, at (y, z) = (43.5, -65.6), (43.5, -50.6), (70.5, -65.6), (70.5, -50.6). Replace the
-  M3 x 8 with **M3 x 20**, one at a time: heads sit on the 6 mm flange, tip moves from x 35 to 34 (5 mm thread
-  instead of 4). Its shelf (underside y 18.5) has an opening around the axis and 4 square M3 nut traps underneath
-  at (x 85 +- 27.5, z -5 +- 9).
-- **Camera carrier** (blue). A 40 x 40 x 3.5 plate that drops into the opening, with the HQ bosses (30 x 30,
-  M2.5 x 8 thread-forming into Ø2.2 pilots, 4 mm standoff) and two ears that rest on the shelf. **Lateral
-  adjustment:** x -3 .. +2 mm, z -3 .. +1 mm. The ear holes are Ø9.4 over the nuts (clamp with 4 x M3 x 8 + DIN 9021
-  M5 washers, OD 15); the walls of the shelf opening are hard stops at the ends of that range. Feature parameters
-  "Carrier shift x / z" move carrier and camera in the model.
-- The camera rides the Z carriage with the turret, so the lens-to-objective gap is fixed (5 mm with a 40.5 mm lens)
-  for any focus position.
+  M3 x 8 with **M3 x 20**, one at a time: heads sit on the 6 mm flange. Ribbed box shelf (6.5 mm deck, ribs up to
+  y 40 at z -43.5/-40, -72.5/-69, -32.5/-29, a low rib at z 17.5..20, an end wall at x 114.5..117.5) and two
+  triangular gussets from the flange, placed between the rail-block screw heads so a hex key still reaches them.
+  4 square M3 nut traps underneath at (x 85 +- 27.5, z -19 / +9).
+- **Camera carrier** (blue). Drops into the shelf opening; HQ bosses (30 x 30, M2.5 x 8 thread-forming into 2.2
+  pilots, 4 mm standoff) and two ears on the shelf. **Lateral adjustment: x -1 .. +0.5 mm, z -3 .. +1 mm** (walls of
+  the opening are hard stops). Clamp with 4 x M3 x 10 + DIN 9021 M5 washers (OD 15) through 9.4 mm ear holes.
+- Lens front at y 90 with a 40.5 mm (CIL536-class) lens: 2.0 mm under the objectives plate, constant for any focus
+  or turret position (camera and turret both ride the Z carriage).
+
+### Y-axis clearance
+
+The whole Z stage rides the Y carriage along x; the fixed Y belt idler passes under the shelf. Its M5 countersunk
+screw (head top y 20.2, z -6.1 .. 3.9) runs in a relief band (z -7.5 .. 5.5) where shelf and carrier undersides are
+at y 21.5: **1.3 mm** clearance. The idler flange bearing (top y 17.3) is **1.2 mm** under the shelf. Z only moves up
+from the modelled position, so these only grow. Alternative if more margin is wanted: an M5 x 16 idler screw.
 
 ### Turret switching clearance
 
-The objectives plate, its bracket, the laser distance sensor mount, the laser break-out board and its mount and the
-belt clamp all ride the objective slider (ML9 rail along z, slider travel -1 .. +49 mm from the modelled 2X
-position; 10X is at +31). Checked with the real tessellated part shapes (0.7 mm sampling) against the lens,
-adapter, HQ, carrier and bracket at every 1 mm of slider travel:
+Real tessellated part shapes (0.7 mm sampling), every slider-mounted part swept over the whole rail (-1 .. +49 mm
+in z), against lens, adapter, HQ, carrier and bracket:
 
-| Moving part | Min clearance, nominal | Worst in adjustment range |
+| Moving part | Nominal | Worst in adjustment range |
 |---|---|---|
-| Laser distance sensor mount | 2.6 mm (lens, 2X end of travel) | 1.6 mm (z +1) |
-| Laser break-out board mount | 3.5 mm (lens) | 1.5 mm (x +2) |
-| Objectives belt clamp | 5.0 mm (lens) | 2.0 mm (x -3, z -3) |
-| Objectives plate / 2X spacer / screw heads under the plate | 4.9 mm (lens top to plate) | 4.9 mm |
-| Everything else checked (plate bracket, FFC clamp, break-out board, connectors, laser scanner) | >= 6 mm | >= 3.5 mm |
+| Objectives plate / 2X spacer / screw heads under the plate | 2.0 mm (lens front) | 2.0 mm |
+| Laser break-out board standoff (M3 x 5) | 1.8 mm | 1.5 mm (x +0.5) |
+| Objectives belt clamp screw (SHCS M3 x 8, head toward lens) | 2.0 mm | 1.0 mm at x -1: **swap for BHCS M3 x 8** (about 2.5 mm) |
+| Laser distance sensor mount | 2.6 mm | 1.6 mm (z +1) |
+| Laser break-out board mount and its screws | 2.5 mm | 2.0 mm |
+| Objectives belt clamp | 5.0 mm | 4.5 mm |
+| Everything else | >= 2.7 mm | >= 2.7 mm |
 
-On the old "Optical Axis" line (z -1.1) the lens would overlap the laser distance sensor mount by 0.3-0.8 mm, which
-is why the camera is centred on the objectives instead. If the real imaging position turns out to be nearer
-z -1.1, notch that mount (Yose OK'd removing laser parts) before using z +1 adjustment or more.
+In x the 30 mm lens sits in a 33.6 mm gap between the belt clamp screw and the laser break-out board standoff, which
+is why the x range is small. More x travel needs a slimmer lens or removing the laser break-out board.
 
-- The Y timing belt is 3.5 mm below the shelf. The Z plate sits on its rubber bumper in the model, so Z only moves up.
+### Stiffness (voxel FE, `calc/hq_mount_fea.py`, `calc/run_fea_v4.py`)
+
+PETG (E 1.81 GPa), camera + lens 115 g, flange fixed around the 4 screws.
+
+| | v3 | v4 |
+|---|---|---|
+| First modes (lens top direction) | 21.8 Hz (z), 30.7 Hz (x) | **53.4 Hz (z), 89.4 Hz (x)** |
+| Gravity sag at lens top (x, y, z) | 283, -259, 373 um | 11, -39, 72 um |
+| Plastic mass | 45 g | 82 g |
+
+PETG-CF (E about 2.5 GPa) gives about 62 / 104 Hz and 27 % less sag. Not modelled: the HQ board itself (the lens is
+carried on a 1.4 mm PCB by 4 M2.5 screws), which will lower the real first mode somewhat.
+
 - Remove: Camera and Lens assembly, both SM1 1" tubes and retaining rings, the SM1 focusing tube parts (still in
   the imported model).
-- Print both parts lying on the shelf/plate underside, no supports. PETG or PETG-CF, 4 walls, >= 40 % infill.
+- Print the bracket deck-down (shelf underside on the bed; the relief band bridges 13 mm), carrier plate-down; no supports.
+  PETG or PETG-CF, 4 walls, >= 40 % infill.

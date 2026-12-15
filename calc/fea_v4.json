@@ -1,0 +1,1 @@
+{"label": "v4 full E=1810MPa", "elements": 78337, "plastic_mass_g": 82.48448, "fixed_nodes": 272, "sag_um_lens_top": [10.91, -38.81, 71.74], "sag_um_board": [-9.17, -54.48, 12.61], "sag_um_shelf_tip": [-11.1, -57.97, 7.32], "modes_Hz": [53.4, 89.4, 182.3, 233.5], "mode_dir_at_lens_top": ["z", "x", "z", "x"], "time_s": 667.1}

@@ -233,22 +233,30 @@ This is a passive two-position turret for the Thorlabs RMS10X (10X, NA 0.25, WD 
 
 ## Pi HQ camera mount (`pi_hq_camera_mount.fs`, feature "Pi HQ Camera Mount")
 
-For the imported instrument in Part Studio **"X-Y-Optics Assembly"** (Y is up). Replaces the old horizontal camera,
-SM1 tube lens and fold mirror: the Raspberry Pi HQ camera (CS mount + C-CS adapter) and a C-mount tube lens stand
-straight up under the objective turret, centred on the "Optical Axis" reference (x 84.8, z -1.1).
+For the imported instrument in Part Studio **"X-Y-Optics Assembly"** (Y is up), where the feature is inserted
+("Pi HQ Camera Mount 1", camera and lens shown as REF bodies). Replaces the old horizontal camera, SM1 tube lens and
+fold mirror: the Raspberry Pi HQ camera (CS mount + C-CS adapter) and a C-mount tube lens stand straight up under
+the objective turret, centred on the "Optical Axis" reference (x 84.8, z -1.1).
 
-- One printed part (orange). It bolts to the +x face of the **Z plate** (Z carriage) with the 4 existing M3 SHCS of
-  the lower -z ML9 rail block, at (y, z) = (43.5, -65.6), (43.5, -50.6), (70.5, -65.6), (70.5, -50.6). Replace the
-  M3 x 8 with **M3 x 20**: heads sit on the 6 mm flange, tip moves from x 35 to 34 (5 mm thread instead of 4).
-  Change them one at a time so the carriage stays located.
-- The camera rides the Z carriage with the turret, so the lens-to-objective gap is fixed (5 mm with a 40.5 mm lens).
-- HQ board on 4 bosses (30 x 30 pattern), 4 mm standoff, M2.5 x 8 thread-forming screws into Ø2.2 pilots.
-  20 x 20 window under the board centre.
-- Shelf underside y 18.5, 3.5 mm above the Y timing belt (y 15). The Z plate sits on its rubber bumper in the model,
-  so Z only moves up and the gap only grows.
-- Remove first: Camera and Lens assembly, both SM1 1" tubes and retaining rings, the SM1 focusing tube parts.
-- Bounding-box check against the other 494 parts: clear, except the laser distance sensor mount (z 13.6-19.9,
-  y 45-108). The lens (r 15) and C-CS adapter come within 0.3 mm of it with the PLN2X slider where it is modelled
-  (PLN2X centre z -5, 3.9 mm off the optical-axis line). Trim its lower -z edge or remove it.
-- Print standing on the shelf underside (flat), no supports: the flange is a vertical wall with only a 2 mm step
-  at y 36, the M3 holes print as horizontal holes. PETG or PETG-CF, 4 walls, 40 % infill or more.
+Two printed parts:
+
+- **Bracket** (orange). Bolts to the +x face of the **Z plate** (Z carriage) with the 4 existing M3 SHCS of the
+  lower -z ML9 rail block, at (y, z) = (43.5, -65.6), (43.5, -50.6), (70.5, -65.6), (70.5, -50.6). Replace the
+  M3 x 8 with **M3 x 20**, one at a time: heads sit on the 6 mm flange, tip moves from x 35 to 34 (5 mm thread
+  instead of 4). Its shelf (underside y 18.5) has a 47 x 47 opening around the axis, open towards +z, and 4 square
+  M3 nut traps underneath at (x 84.8 +- 27.5, z -1.1 +- 9).
+- **Camera carrier** (blue). A 40 x 40 x 3.5 plate that drops into the opening, with the HQ bosses (30 x 30,
+  M2.5 x 8 thread-forming into Ø2.2 pilots, 4 mm standoff) and two ears that rest on the shelf. **Lateral
+  adjustment:** the ears have Ø9.4 holes over the nuts, so the carrier (and camera) can be clamped anywhere within
+  **±3 mm in x and z**. Clamp with 4 x M3 x 8 + DIN 9021 M5 washers (OD 15). Feature parameters "Carrier shift x / z"
+  move the carrier and camera in the model to check a given offset.
+- The camera rides the Z carriage with the turret, so the lens-to-objective gap is fixed (about 5 mm with a 40.5 mm
+  lens) for any focus position.
+- The Y timing belt is 3.5 mm below the shelf. The Z plate sits on its rubber bumper in the model, so Z only moves up.
+- Remove: Camera and Lens assembly, both SM1 1" tubes and retaining rings, the SM1 focusing tube parts (still in
+  the imported model).
+- Bounding-box check against the instrument parts: clear, except the laser distance sensor mount (z 13.6-19.9,
+  y 45-108), 0.3 mm from the lens with the PLN2X slider where it is modelled (PLN2X centre z -5, 3.9 mm off the
+  optical-axis line). Trim its lower -z edge or remove it. The carrier's ±3 mm covers that 3.9 mm offset only
+  partly; if the 2X position really is at z -5, shift the carrier -3 and the rest is inside the objective's field.
+- Print both parts lying on the shelf/plate underside, no supports. PETG or PETG-CF, 4 walls, >= 40 % infill.

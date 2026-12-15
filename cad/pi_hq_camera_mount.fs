@@ -3,8 +3,14 @@ import(path : "onshape/std/common.fs", version : "3149.0");
 
 // Pi HQ camera mount for the "X-Y-Optics Assembly" Part Studio (imported instrument, Y is up).
 // Replaces the old horizontal camera + SM1 tube + fold mirror: the Raspberry Pi HQ camera (CS mount, C-CS adapter)
-// and a C-mount tube lens stand straight up under the objective turret, on the optical-axis reference line
-// ("Optical Axis" part: x 84.8, z -1.1).
+// and a C-mount tube lens stand straight up under the objective turret, centred where the objectives sit when
+// switched in (x 85.0, z -5.0: PLN2X / RMS10X centre in the model, 31 mm slider stroke between them). The old
+// "Optical Axis" reference line (z -1.1) is 3.9 mm further +z; there the lens would hit the laser distance sensor
+// mount, which rides on the objective slider (0.3-0.8 mm overlap).
+// Turret switching clearance (real part shapes, slider swept over its whole rail, -1 .. +49 mm in z):
+// >= 2.6 mm everywhere at the nominal centre (closest: laser distance sensor mount at the 2X end), and
+// >= 1.5 mm anywhere in the carrier's adjustment range, which the shelf opening limits to x -3 / +2, z -3 / +1
+// (further +x the lens nears the laser break-out board mount, further +z the laser distance sensor mount).
 // Two printed parts:
 //  - BRACKET. Bolts to the +x face of the Z plate (the Z carriage, x = 48) with the 4 existing M3 SHCS that hold
 //    the lower -z ML9 rail block (y 43.5 / 70.5, z -65.6 / -50.6, heads now recessed in counterbores). Swap them
@@ -12,7 +18,8 @@ import(path : "onshape/std/common.fs", version : "3149.0");
 //    Its shelf has an opening around the axis and 4 M3 nut traps underneath.
 //  - CAMERA CARRIER. A 40 x 40 plate that drops into the opening, with the 4 HQ bosses (30 x 30, M2.5 x 8
 //    thread-forming) and two ears that rest on the shelf. The ears have Ø9.4 holes over the M3 nuts: 4 x M3 x 8
-//    with DIN 9021 M5 washers (OD 15) clamp it anywhere within ±3 mm in x and z. Align, then tighten.
+//    with DIN 9021 M5 washers (OD 15) clamp it anywhere in x -3 .. +2, z -3 .. +1 (the opening walls are the
+//    stops). Align, then tighten.
 //  - Camera and turret both ride the Z carriage, so the lens-objective gap never changes with focus.
 //  - Shelf underside at y 18.5: 3.5 mm above the Y timing belt (top y 15). Z only moves up from the modelled
 //    position (Z plate is on its rubber bumper), so this gap only grows.
@@ -69,17 +76,17 @@ export const piHqCameraMount = defineFeature(function(context is Context, id is 
             annotation { "Name" : "Lens diameter" }
             isLength(definition.lensDia, { (millimeter) : [10, 30, 40] } as LengthBoundSpec);
         }
-        annotation { "Name" : "Carrier shift x (alignment)" }
-        isLength(definition.dx, { (millimeter) : [-3, 0, 3] } as LengthBoundSpec);
-        annotation { "Name" : "Carrier shift z (alignment)" }
-        isLength(definition.dz, { (millimeter) : [-3, 0, 3] } as LengthBoundSpec);
+        annotation { "Name" : "Carrier shift x (alignment, -3 .. +2)" }
+        isLength(definition.dx, { (millimeter) : [-3, 0, 2] } as LengthBoundSpec);
+        annotation { "Name" : "Carrier shift z (alignment, -3 .. +1)" }
+        isLength(definition.dz, { (millimeter) : [-3, 0, 1] } as LengthBoundSpec);
         annotation { "Name" : "Show camera and lens (reference)" }
         definition.showRef is boolean;
     }
     {
         // ---- frame of the instrument (mm) ----
-        const ax = 84.8;     // optical axis x (bracket nominal)
-        const az = -1.1;     // optical axis z
+        const ax = 85.0;     // objective centre x (bracket nominal)
+        const az = -5.0;     // objective centre z
         const cx = ax + definition.dx / millimeter;   // carrier / camera centre
         const cz = az + definition.dz / millimeter;
         const xF = 48;       // Z plate +x face
@@ -94,12 +101,16 @@ export const piHqCameraMount = defineFeature(function(context is Context, id is 
         const fy0 = 36;
         const fy1 = 73.5;    // stays below the FFC clamp at y 75
         const fz1 = -47.6;   // stays clear of the objectives belt idler holder (z >= -47)
-        const op = 23.5;     // shelf opening half-size (carrier 20 + 3 travel + 0.5)
+        // shelf opening = hard stops for the carrier (half-size 20): x -3 / +2, z -3 / +1 (see clearance note above)
+        const opX0 = 23;
+        const opX1 = 22;
+        const opZ0 = 23;
+        const opZ1 = 21;
         const sx0 = 27.5;    // clamp screws at x = ax +- 27.5, z = az +- 9
         const sz0 = 9;
         const padX0 = xF + 2;
-        const padX1 = ax + 32.7;   // 117.5: stays short of the Y belt idler bearing at x 118
-        const padZ1 = az + 20.5;   // 19.4: below the laser-scanner connector (z 24, x < 72)
+        const padX1 = ax + 32.5;   // 117.5: stays short of the Y belt idler bearing at x 118
+        const padZ1 = az + 24.5;   // 19.5: below the laser-scanner connector (z 24, x < 72)
 
         // ===== BRACKET =====
         var solids = [];
@@ -110,8 +121,8 @@ export const piHqCameraMount = defineFeature(function(context is Context, id is 
         solids = append(solids, mkBox(context, id + "pad", vector(padX0, yS0, -40.5), vector(padX1, yS1, padZ1)));
         solids = append(solids, mkBox(context, id + "rib1", vector(xF + tF, yS1 - 0.5, -43.5), vector(padX1, yS1 + 10, -40)));
         solids = append(solids, mkBox(context, id + "rib2", vector(xF + tF, yS1 - 0.5, zLo), vector(ax - 10, yS1 + 10, zLo + 3.5)));
-        // opening for the carrier (open towards +z)
-        tools = append(tools, mkBox(context, id + "open", vector(ax - op, yS0 - 1, az - op), vector(ax + op, yS1 + 1, padZ1 + 1)));
+        // opening for the carrier; its walls stop the carrier at the edge of the clash-free range
+        tools = append(tools, mkBox(context, id + "open", vector(ax - opX0, yS0 - 1, az - opZ0), vector(ax + opX1, yS1 + 1, az + opZ1)));
         // clamp screws: Ø3.4 through + square M3 nut trap (5.6 wide, 2.6 deep) from below
         var k = 0;
         for (var sx in [-1, 1])

@@ -236,27 +236,44 @@ This is a passive two-position turret for the Thorlabs RMS10X (10X, NA 0.25, WD 
 For the imported instrument in Part Studio **"X-Y-Optics Assembly"** (Y is up), where the feature is inserted
 ("Pi HQ Camera Mount 1", camera and lens shown as REF bodies). Replaces the old horizontal camera, SM1 tube lens and
 fold mirror: the Raspberry Pi HQ camera (CS mount + C-CS adapter) and a C-mount tube lens stand straight up under
-the objective turret, centred on the "Optical Axis" reference (x 84.8, z -1.1).
+the objective turret, centred where the objectives sit when switched in: **x 85.0, z -5.0** (PLN2X centre in the
+model; the RMS10X sits 31 mm further -z, so one 31 mm slider stroke puts it at the same spot).
 
 Two printed parts:
 
 - **Bracket** (orange). Bolts to the +x face of the **Z plate** (Z carriage) with the 4 existing M3 SHCS of the
   lower -z ML9 rail block, at (y, z) = (43.5, -65.6), (43.5, -50.6), (70.5, -65.6), (70.5, -50.6). Replace the
   M3 x 8 with **M3 x 20**, one at a time: heads sit on the 6 mm flange, tip moves from x 35 to 34 (5 mm thread
-  instead of 4). Its shelf (underside y 18.5) has a 47 x 47 opening around the axis, open towards +z, and 4 square
-  M3 nut traps underneath at (x 84.8 +- 27.5, z -1.1 +- 9).
+  instead of 4). Its shelf (underside y 18.5) has an opening around the axis and 4 square M3 nut traps underneath
+  at (x 85 +- 27.5, z -5 +- 9).
 - **Camera carrier** (blue). A 40 x 40 x 3.5 plate that drops into the opening, with the HQ bosses (30 x 30,
   M2.5 x 8 thread-forming into Ø2.2 pilots, 4 mm standoff) and two ears that rest on the shelf. **Lateral
-  adjustment:** the ears have Ø9.4 holes over the nuts, so the carrier (and camera) can be clamped anywhere within
-  **±3 mm in x and z**. Clamp with 4 x M3 x 8 + DIN 9021 M5 washers (OD 15). Feature parameters "Carrier shift x / z"
-  move the carrier and camera in the model to check a given offset.
-- The camera rides the Z carriage with the turret, so the lens-to-objective gap is fixed (about 5 mm with a 40.5 mm
-  lens) for any focus position.
+  adjustment:** x -3 .. +2 mm, z -3 .. +1 mm. The ear holes are Ø9.4 over the nuts (clamp with 4 x M3 x 8 + DIN 9021
+  M5 washers, OD 15); the walls of the shelf opening are hard stops at the ends of that range. Feature parameters
+  "Carrier shift x / z" move carrier and camera in the model.
+- The camera rides the Z carriage with the turret, so the lens-to-objective gap is fixed (5 mm with a 40.5 mm lens)
+  for any focus position.
+
+### Turret switching clearance
+
+The objectives plate, its bracket, the laser distance sensor mount, the laser break-out board and its mount and the
+belt clamp all ride the objective slider (ML9 rail along z, slider travel -1 .. +49 mm from the modelled 2X
+position; 10X is at +31). Checked with the real tessellated part shapes (0.7 mm sampling) against the lens,
+adapter, HQ, carrier and bracket at every 1 mm of slider travel:
+
+| Moving part | Min clearance, nominal | Worst in adjustment range |
+|---|---|---|
+| Laser distance sensor mount | 2.6 mm (lens, 2X end of travel) | 1.6 mm (z +1) |
+| Laser break-out board mount | 3.5 mm (lens) | 1.5 mm (x +2) |
+| Objectives belt clamp | 5.0 mm (lens) | 2.0 mm (x -3, z -3) |
+| Objectives plate / 2X spacer / screw heads under the plate | 4.9 mm (lens top to plate) | 4.9 mm |
+| Everything else checked (plate bracket, FFC clamp, break-out board, connectors, laser scanner) | >= 6 mm | >= 3.5 mm |
+
+On the old "Optical Axis" line (z -1.1) the lens would overlap the laser distance sensor mount by 0.3-0.8 mm, which
+is why the camera is centred on the objectives instead. If the real imaging position turns out to be nearer
+z -1.1, notch that mount (Yose OK'd removing laser parts) before using z +1 adjustment or more.
+
 - The Y timing belt is 3.5 mm below the shelf. The Z plate sits on its rubber bumper in the model, so Z only moves up.
 - Remove: Camera and Lens assembly, both SM1 1" tubes and retaining rings, the SM1 focusing tube parts (still in
   the imported model).
-- Bounding-box check against the instrument parts: clear, except the laser distance sensor mount (z 13.6-19.9,
-  y 45-108), 0.3 mm from the lens with the PLN2X slider where it is modelled (PLN2X centre z -5, 3.9 mm off the
-  optical-axis line). Trim its lower -z edge or remove it. The carrier's ±3 mm covers that 3.9 mm offset only
-  partly; if the 2X position really is at z -5, shift the carrier -3 and the rest is inside the objective's field.
 - Print both parts lying on the shelf/plate underside, no supports. PETG or PETG-CF, 4 walls, >= 40 % infill.

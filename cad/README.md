@@ -245,11 +245,14 @@ model; the RMS10X sits 31 mm further -z, so one 31 mm slider stroke puts it at t
   break-out board parts (y 71.4), so a fatter real lens no longer hits them. HQ board underside y -2, carrier y -6..-2,
   shelf y -15.5..-9. Feature parameter renamed `lensTopGap` (default 22).
 - Pitch / roll: 3 push-pull screw pairs, no springs (Yose: no separate springs; parts in PLA, which creeps, so
-  nothing relies on a constant elastic preload). PUSH: 3x M3 x 10 SHCS in hex nuts pocketed in the carrier underside,
-  tips on the shelf top, set the 3 mm carrier-shelf gap at (74, -31), (96, -31), (82, +22). PULL: 3x M3 x 16 SHCS +
+  nothing relies on a constant elastic preload). PUSH: 3x M3 x 12 SHCS in hex nuts pocketed in the carrier underside,
+  tips on the shelf top, set the 3 mm carrier-shelf gap at (74, -31), (96, -31), (82, +22). PULL: 3x M3 x 18 SHCS +
   DIN 125 M3 washers through the carrier slots into square nuts under the shelf at (81, -31), (89, -31), (91, +22)
   clamp the carrier onto the push tips. Pitch about +-1.6 deg, roll about +-3.9 deg; the slots still give
   x -1..+0.5, z -3..+1. Only the push-nut pocket roofs are bridged.
+- Carrier is now a solid 6 mm frame (Yose: remove the thin floor ribs, thicker for stiffness): 39 x 39 straight-through
+  opening under the board, solid corner blocks with the 4 HQ holes, 4.5 mm walls at -x / +x (carrier x 61-109, back
+  block trimmed to x 59). Shelf 2 mm lower (top y -11, underside -17.5). Pull screws M3 x 18, push screws M3 x 12.
 - Adjust: loosen the pull screw next to a corner, turn its push screw, re-tighten the pull screw. Re-check the pull
   screws after a few days (PLA settles under the clamp load).
 

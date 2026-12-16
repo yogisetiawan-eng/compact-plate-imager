@@ -22,10 +22,10 @@ import(path : "onshape/std/common.fs", version : "3149.0");
 //    carrier, 3 M3 nut traps underneath (z -31 / +22) for the pull screws, a solid spine and back block 12 mm
 //    above the deck and one solid wedge to the flange (6.5 mm key bores to the lower flange screws). No tall walls
 //    near the carrier, so the clamp screws are reachable from above and from the front.
-//  - CAMERA CARRIER. One 4 mm plate printed face-down with zero support. 4 HQ bosses (30 x 30, M2.5
-//    thread-forming) in a pocket (2.5 mm board-back clearance) with a 22 mm through window; 3 slots (4.5 x 7.0)
-//    for the PULL screws (3 x M3 x 16 + DIN 125 M3 washers, into the shelf nuts) and 3 hex nut pockets (from the
-//    underside, the only bridged feature) for the PUSH screws (3 x M3 x 10 SHCS + M3 nuts, tips on the shelf top). Push-pull pairs, no springs (PLA).
+//  - CAMERA CARRIER. One solid 6 mm frame printed face-down: 39 x 39 through opening under the board, solid
+//    corner blocks with the 4 HQ holes (30 x 30, M2.5 thread-forming), 4.5 mm side walls; 3 slots (4.5 x 7.0)
+//    for the PULL screws (3 x M3 x 18 + DIN 125 M3 washers, into the shelf nuts) and 3 hex nut pockets (from the
+//    underside, the only bridged feature) for the PUSH screws (3 x M3 x 12 SHCS + M3 nuts, tips on the shelf top). Push-pull pairs, no springs (PLA).
 //    Lateral x -1 .. +0.5, z -3 .. +1 (slot ends), pitch about +-1.6 deg, roll about +-3.9 deg (3 mm gap +-1.5 mm).
 //    Nothing of the mount sits +x of x 109.5 (the front), so the camera is pulled back from the Y belt idler.
 //  - Camera and turret both ride the Z carriage, so the lens-objective gap never changes with focus.
@@ -123,7 +123,7 @@ export const piHqCameraMount = defineFeature(function(context is Context, id is 
         const stackH = definition.stackH / millimeter;
         const so = 4;        // board standoff
         const yB = yPlate - definition.lensTopGap / millimeter - stackH;   // HQ board underside (-2 for 72 / 22)
-        const tC = 4;                  // carrier plate thickness
+        const tC = 6;                  // carrier plate thickness (solid frame, no thin floor)
         const gS = 3;                  // gap between carrier and shelf, set by the push screws (pitch / roll travel +-1.5)
         const yC0 = yB - tC;           // carrier underside
         const yTop = yC0 - gS;         // shelf top
@@ -140,8 +140,8 @@ export const piHqCameraMount = defineFeature(function(context is Context, id is 
         const opZ0 = 23;
         const opZ1 = 21;
         // 3-point levelling with push-pull screw pairs (no springs: PLA creeps, so nothing is held under a constant
-        // printed-spring load). PUSH screws (M3 x 10, in hex nuts in the carrier) stand on the shelf top and set the
-        // height of each corner; PULL screws (M3 x 16, through the carrier slots into nuts under the shelf) clamp the
+        // printed-spring load). PUSH screws (M3 x 12, in hex nuts in the carrier) stand on the shelf top and set the
+        // height of each corner; PULL screws (M3 x 18, through the carrier slots into nuts under the shelf) clamp the
         // carrier down onto the push tips. Pitch: +z push against the -z pair (53 mm apart); roll: the two -z pushes
         // (22 mm apart). The pull slots still give the lateral adjustment.
         const clamps = [[ax - 4, az - 26], [ax + 4, az - 26], [ax + 6, az + 27]];   // pull screws (bracket nominal)
@@ -163,7 +163,7 @@ export const piHqCameraMount = defineFeature(function(context is Context, id is 
         // the deck, and one solid wedge from the flange to the deck. Nothing tall in front (+x) of or beside the
         // carrier, so the 4 clamp screws are open from above and from the front for a hex key.
         solids = append(solids, mkBox(context, id + "spine", vector(xF + tF, yTop - 0.5, zLo), vector(padX1, yBlk, -40)));
-        solids = append(solids, mkBox(context, id + "backblk", vector(xF + tF, yTop - 0.5, zLo), vector(ax - 21.5, yBlk, padZ1)));
+        solids = append(solids, mkBox(context, id + "backblk", vector(xF + tF, yTop - 0.5, zLo), vector(ax - 26, yBlk, padZ1)));
         solids = append(solids, prismZ(context, id + "wedge", [[xF + 5.9, yTop - 0.5], [xF + 5.9, 66], [92, yTop - 0.5]], zLo, fz1));
         // opening under the carrier (extra depth under its window)
         tools = append(tools, mkBox(context, id + "open", vector(ax - opX0, yS0 - 1, az - opZ0), vector(ax + opX1, yTop + 1, az + opZ1)));
@@ -186,18 +186,17 @@ export const piHqCameraMount = defineFeature(function(context is Context, id is 
         finish(context, id + "bracket", solids, tools, "Pi HQ mount - bracket", color(0.95, 0.55, 0.1));
 
         // ===== CAMERA CARRIER =====
-        // One flat plate (4 mm) standing 3 mm above the shelf on 3 push screws, printed face-down on its underside: everything else
-        // grows straight up from it (pocket and window open to the top, bosses as columns, vertical slots and pilot
-        // holes), so it needs no support. The slot ends are the hard stops of the adjustment range.
-        const pcX0 = 20;     // plate x extent: cx - 20 .. cx + 22 (back block at x 63.5, bracket end at x 109.5)
-        const pcX1 = 22;
+        // One solid 6 mm frame standing 3 mm above the shelf on 3 push screws, printed face-down on its underside.
+        // A straight-through 39 x 39 opening under the board (no thin floor strips), with solid corner blocks that
+        // carry the 4 HQ holes (board sits on them); 4.5 mm walls at -x / +x, 11.5 / 13.5 mm at -z / +z.
+        const pcX0 = 24;     // plate x extent: cx - 24 .. cx + 24 (back block cut back to x 59, bracket end at x 109.5)
+        const pcX1 = 24;
         const pcZ0 = 31;     // plate z extent: cz - 31 .. cz + 33 (spine at z -40, deck end at z 32.5)
         const pcZ1 = 33;
-        const tFloor = 1.5;  // floor under the board edges; 2.5 mm board-back clearance above it
+        const op = 19.5;     // half opening (board is 38 x 38)
+        const cb = 11.75;    // corner blocks from 11.75 to 19.5 around the 30 x 30 holes
         const plate = mkBox(context, id + "cplate", vector(cx - pcX0, yC0, cz - pcZ0), vector(cx + pcX1, yB, cz + pcZ1));
-        opBoolean(context, id + "cpk", { "tools" : qUnion([
-                    mkBox(context, id + "cpocket", vector(cx - 19.5, yC0 + tFloor, cz - 19.5), vector(cx + 19.5, yB + 1, cz + 19.5)),
-                    mkBox(context, id + "cwin", vector(cx - 11, yC0 - 1, cz - 19.5), vector(cx + 11, yB + 1, cz + 19.5))]),
+        opBoolean(context, id + "cop", { "tools" : mkBox(context, id + "copen", vector(cx - op, yC0 - 1, cz - op), vector(cx + op, yB + 1, cz + op)),
                 "targets" : plate, "operationType" : BooleanOperationType.SUBTRACTION });
         var cs = [plate];
         var ct = [];
@@ -205,7 +204,7 @@ export const piHqCameraMount = defineFeature(function(context is Context, id is 
         for (var sx in [-1, 1])
             for (var sz in [-1, 1])
             {
-                cs = append(cs, cylY(context, id + ("boss" ~ k), cx + sx * half, cz + sz * half, yC0 + tFloor - 0.1, yB, 3.25));
+                cs = append(cs, mkBox(context, id + ("cblk" ~ k), vector(cx + min(sx * cb, sx * (op + 0.1)), yC0, cz + min(sz * cb, sz * (op + 0.1))), vector(cx + max(sx * cb, sx * (op + 0.1)), yB, cz + max(sz * cb, sz * (op + 0.1)))));
                 ct = append(ct, cylY(context, id + ("pilot" ~ k), cx + sx * half, cz + sz * half, yC0 - 1, yB + 1, 1.1));
                 k += 1;
             }
@@ -248,15 +247,15 @@ export const piHqCameraMount = defineFeature(function(context is Context, id is 
             const ql = cylY(context, id + "lens", cx, cz, yB + 24, yB + stackH, definition.lensDia / millimeter / 2);
             setProperty(context, { "entities" : ql, "propertyType" : PropertyType.NAME, "value" : "REF tube lens" });
             setProperty(context, { "entities" : ql, "propertyType" : PropertyType.APPEARANCE, "value" : color(0.15, 0.15, 0.15) });
-            // levelling hardware (reference). PULL: M3 x 16 SHCS + DIN 125 M3 washer on the carrier, square nut under
-            // the shelf. PUSH: M3 x 10 SHCS in a hex nut in the carrier, tip on the shelf top (head 3 mm proud).
+            // levelling hardware (reference). PULL: M3 x 18 SHCS + DIN 125 M3 washer on the carrier, square nut under
+            // the shelf. PUSH: M3 x 12 SHCS in a hex nut in the carrier, tip on the shelf top (head 3 mm proud at the nominal 3 mm gap).
             var hw = [];
             k = 0;
             for (var c in clamps)
             {
                 hw = append(hw, cylY(context, id + ("wsh" ~ k), c[0], c[1], yB, yB + 0.5, 3.5));
                 hw = append(hw, cylY(context, id + ("head" ~ k), c[0], c[1], yB + 0.5, yB + 3.5, 2.75));
-                hw = append(hw, cylY(context, id + ("shank" ~ k), c[0], c[1], yB + 0.5 - 16, yB + 0.5, 1.5));
+                hw = append(hw, cylY(context, id + ("shank" ~ k), c[0], c[1], yB + 0.5 - 18, yB + 0.5, 1.5));
                 hw = append(hw, mkBox(context, id + ("nut" ~ k), vector(c[0] - 2.75, yS0 + 0.2, c[1] - 2.75), vector(c[0] + 2.75, yS0 + 2.0, c[1] + 2.75)));
                 k += 1;
             }
@@ -266,8 +265,8 @@ export const piHqCameraMount = defineFeature(function(context is Context, id is 
             {
                 const pxc = cx + (q[0] - ax);
                 const pzc = cz + (q[1] - az);
-                pw = append(pw, cylY(context, id + ("phd" ~ k), pxc, pzc, yTop + 10, yTop + 13, 2.75));
-                pw = append(pw, cylY(context, id + ("psh" ~ k), pxc, pzc, yTop, yTop + 10, 1.5));
+                pw = append(pw, cylY(context, id + ("phd" ~ k), pxc, pzc, yTop + 12, yTop + 15, 2.75));
+                pw = append(pw, cylY(context, id + ("psh" ~ k), pxc, pzc, yTop, yTop + 12, 1.5));
                 pw = append(pw, hexY(context, id + ("pnt" ~ k), pxc, pzc, yC0, yC0 + 2.4, 5.5));
                 k += 1;
             }

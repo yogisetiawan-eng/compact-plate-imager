@@ -6,7 +6,7 @@ import(path : "onshape/std/common.fs", version : "3149.0");
 // with a 3D printed part. Plain bracket, support-free flat carrier. v8: everything below the flange lowered 10 mm
 // (Yose) for more clearance to the turret. v9: another 10 mm, so the lens top (y 70, 22 mm under the objectives
 // plate) is below the objectives belt clamp screw (y 73.7) and the laser break-out board parts (y 71.4), whatever
-// the real lens diameter; HQ board underside y -2. The carrier now floats on 3 springs for pitch / roll.
+// the real lens diameter; HQ board underside y -2. The carrier sits on 3 push-pull screw pairs for pitch / roll.
 // The bolt holes on the Z plate are unchanged. The Y stage base under the shelf (Y belt, belt idler screw and bearing) is
 // ignored for now, at Yose's request: the base will be reworked around this.
 // The camera and lens stand straight up under the objective turret, centred where the objectives sit when switched
@@ -19,14 +19,14 @@ import(path : "onshape/std/common.fs", version : "3149.0");
 // Two printed parts:
 //  - BRACKET. Bolts to the +x face of the Z plate (Z carriage, x = 48) with the 4 existing M3 SHCS of the lower -z
 //    ML9 rail block (y 43.5 / 70.5, z -65.6 / -50.6), swapped for M3 x 20. 6.5 mm shelf with an opening for the
-//    carrier, 3 M3 nut traps underneath (z -31 / +22) with spring seats on top, a solid spine and back block 12 mm
+//    carrier, 3 M3 nut traps underneath (z -31 / +22) for the pull screws, a solid spine and back block 12 mm
 //    above the deck and one solid wedge to the flange (6.5 mm key bores to the lower flange screws). No tall walls
 //    near the carrier, so the clamp screws are reachable from above and from the front.
 //  - CAMERA CARRIER. One 4 mm plate printed face-down with zero support. 4 HQ bosses (30 x 30, M2.5
 //    thread-forming) in a pocket (2.5 mm board-back clearance) with a 22 mm through window; 3 slots (4.5 x 7.0)
-//    (flat underside, so it stays support-free): 3 x M3 x 16 + DIN 9021 M4 washers on top, a compression spring (OD <= 6.4,
-//    ID >= 3.3, free length about 6) under each, into the shelf nuts. Lateral x -1 .. +0.5, z -3 .. +1 (slot ends),
-//    pitch about +-1.6 deg, roll about +-3.9 deg (3 mm spring gap +-1.5 mm).
+//    for the PULL screws (3 x M3 x 16 + DIN 125 M3 washers, into the shelf nuts) and 3 hex nut pockets (from the
+//    underside, the only bridged feature) for the PUSH screws (3 x M3 x 10 SHCS + M3 nuts, tips on the shelf top). Push-pull pairs, no springs (PLA).
+//    Lateral x -1 .. +0.5, z -3 .. +1 (slot ends), pitch about +-1.6 deg, roll about +-3.9 deg (3 mm gap +-1.5 mm).
 //    Nothing of the mount sits +x of x 109.5 (the front), so the camera is pulled back from the Y belt idler.
 //  - Camera and turret both ride the Z carriage, so the lens-objective gap never changes with focus.
 
@@ -62,6 +62,23 @@ function prismZ(context is Context, id is Id, pts is array, z0 is number, z1 is 
     skSolve(sk);
     opExtrude(context, id + "ex", { "entities" : qSketchRegion(id + "sk"), "direction" : vector(0, 0, 1),
                 "endBound" : BoundingType.BLIND, "endDepth" : (z1 - z0) * millimeter });
+    opDeleteBodies(context, id + "del", { "entities" : qCreatedBy(id + "sk") });
+    return qCreatedBy(id + "ex", EntityType.BODY);
+}
+
+// vertical (along Y) hexagonal prism, across flats af, at (x, z) from y0 to y1
+function hexY(context is Context, id is Id, x is number, z is number, y0 is number, y1 is number, af is number) returns Query
+{
+    // sketch x = world x, sketch y = world -z
+    const sk = newSketchOnPlane(context, id + "sk", { "sketchPlane" : plane(vector(0, y0, 0) * millimeter, vector(0, 1, 0), vector(1, 0, 0)) });
+    const rc = af / sqrt(3);
+    var p = [];
+    for (var i = 0; i < 7; i += 1)
+        p = append(p, vector(x + rc * cos(i * 60 * degree), -z + rc * sin(i * 60 * degree)) * millimeter);
+    skPolyline(sk, "poly", { "points" : p });
+    skSolve(sk);
+    opExtrude(context, id + "ex", { "entities" : qSketchRegion(id + "sk"), "direction" : vector(0, 1, 0),
+                "endBound" : BoundingType.BLIND, "endDepth" : (y1 - y0) * millimeter });
     opDeleteBodies(context, id + "del", { "entities" : qCreatedBy(id + "sk") });
     return qCreatedBy(id + "ex", EntityType.BODY);
 }
@@ -107,7 +124,7 @@ export const piHqCameraMount = defineFeature(function(context is Context, id is 
         const so = 4;        // board standoff
         const yB = yPlate - definition.lensTopGap / millimeter - stackH;   // HQ board underside (-2 for 72 / 22)
         const tC = 4;                  // carrier plate thickness
-        const gS = 3;                  // spring gap between carrier and shelf (pitch / roll travel +-1.5)
+        const gS = 3;                  // gap between carrier and shelf, set by the push screws (pitch / roll travel +-1.5)
         const yC0 = yB - tC;           // carrier underside
         const yTop = yC0 - gS;         // shelf top
         const yS0 = yTop - 6.5;        // shelf underside
@@ -122,10 +139,13 @@ export const piHqCameraMount = defineFeature(function(context is Context, id is 
         const opX1 = 20.5;
         const opZ0 = 23;
         const opZ1 = 21;
-        // 3 spring-loaded clamp screws (3-point levelling): two on the -z side, one on the +z side.
-        // Turning them sets pitch (rotation about x: +z screw against the -z pair, 53 mm apart) and roll
-        // (rotation about z: the two -z screws, 22 mm apart); the slots still give the lateral adjustment.
-        const clamps = [[ax - 11, az - 26], [ax + 11, az - 26], [ax + 6, az + 27]];
+        // 3-point levelling with push-pull screw pairs (no springs: PLA creeps, so nothing is held under a constant
+        // printed-spring load). PUSH screws (M3 x 10, in hex nuts in the carrier) stand on the shelf top and set the
+        // height of each corner; PULL screws (M3 x 16, through the carrier slots into nuts under the shelf) clamp the
+        // carrier down onto the push tips. Pitch: +z push against the -z pair (53 mm apart); roll: the two -z pushes
+        // (22 mm apart). The pull slots still give the lateral adjustment.
+        const clamps = [[ax - 4, az - 26], [ax + 4, az - 26], [ax + 6, az + 27]];   // pull screws (bracket nominal)
+        const pushes = [[ax - 11, az - 26], [ax + 11, az - 26], [ax - 3, az + 27]]; // push screws (carrier nominal)
         const padX0 = xF + 2;
         const padX1 = ax + 24.5;   // 109.5: +x end (front) of the bracket, pulled back from the Y belt idler
         const padZ1 = 20;          // below the laser-scanner connector (z 23.6, x < 72) ...
@@ -147,13 +167,12 @@ export const piHqCameraMount = defineFeature(function(context is Context, id is 
         solids = append(solids, prismZ(context, id + "wedge", [[xF + 5.9, yTop - 0.5], [xF + 5.9, 66], [92, yTop - 0.5]], zLo, fz1));
         // opening under the carrier (extra depth under its window)
         tools = append(tools, mkBox(context, id + "open", vector(ax - opX0, yS0 - 1, az - opZ0), vector(ax + opX1, yTop + 1, az + opZ1)));
-        // clamp screws: 3.4 through + square M3 nut trap (5.6 wide, 2.6 deep) from below
+        // pull screws: 3.4 through + square M3 nut trap (5.6 wide, 2.6 deep) from below
         var k = 0;
         for (var c in clamps)
         {
             tools = append(tools, cylY(context, id + ("cs" ~ k), c[0], c[1], yS0 - 1, yTop + 1, 1.7));
             tools = append(tools, mkBox(context, id + ("nt" ~ k), vector(c[0] - 2.8, yS0 - 1, c[1] - 2.8), vector(c[0] + 2.8, yS0 + 2.6, c[1] + 2.8)));
-            tools = append(tools, cylY(context, id + ("sp" ~ k), c[0], c[1], yTop - 1.5, yTop + 1, 3.3));   // spring seat
             k += 1;
         }
         for (var hy in [43.5, 70.5])
@@ -167,7 +186,7 @@ export const piHqCameraMount = defineFeature(function(context is Context, id is 
         finish(context, id + "bracket", solids, tools, "Pi HQ mount - bracket", color(0.95, 0.55, 0.1));
 
         // ===== CAMERA CARRIER =====
-        // One flat plate (4 mm) floating 3 mm above the shelf on 3 springs, printed face-down on its underside: everything else
+        // One flat plate (4 mm) standing 3 mm above the shelf on 3 push screws, printed face-down on its underside: everything else
         // grows straight up from it (pocket and window open to the top, bosses as columns, vertical slots and pilot
         // holes), so it needs no support. The slot ends are the hard stops of the adjustment range.
         const pcX0 = 20;     // plate x extent: cx - 20 .. cx + 22 (back block at x 63.5, bracket end at x 109.5)
@@ -191,13 +210,24 @@ export const piHqCameraMount = defineFeature(function(context is Context, id is 
                 k += 1;
             }
         // clamp slots 4.5 (x) x 7.0 (z): an M3 shank (3.0) travels x -1 .. +0.5, z -3 .. +1 and then stops on the
-        // slot ends (screw sits at -dx, -dz from nominal); DIN 9021 M4 washers (OD 12) cover them
+        // slot ends (screw sits at -dx, -dz from nominal); DIN 125 M3 washers (OD 7) cover them
         k = 0;
         for (var c in clamps)
         {
             const sxc = cx + (c[0] - ax) + 0.25;
             const szc = cz + (c[1] - az) + 1;
             ct = append(ct, mkBox(context, id + ("slot" ~ k), vector(sxc - 2.25, yC0 - 1, szc - 3.5), vector(sxc + 2.25, yB + 1, szc + 3.5)));
+            k += 1;
+        }
+        // push screws: M3 hex nut pocket from the underside (5.6 AF, 2.5 deep), so the shelf reaction presses the nut
+        // into the carrier; its small roof over the 3.4 hole is the only bridge (nut pockets may use support)
+        k = 0;
+        for (var q in pushes)
+        {
+            const pxc = cx + (q[0] - ax);
+            const pzc = cz + (q[1] - az);
+            ct = append(ct, cylY(context, id + ("ph_" ~ k), pxc, pzc, yC0 - 1, yB + 1, 1.7));
+            ct = append(ct, hexY(context, id + ("pn_" ~ k), pxc, pzc, yC0 - 1, yC0 + 2.5, 5.6));
             k += 1;
         }
         finish(context, id + "carrier", cs, ct, "Pi HQ mount - camera carrier", color(0.2, 0.5, 0.9));
@@ -218,29 +248,33 @@ export const piHqCameraMount = defineFeature(function(context is Context, id is 
             const ql = cylY(context, id + "lens", cx, cz, yB + 24, yB + stackH, definition.lensDia / millimeter / 2);
             setProperty(context, { "entities" : ql, "propertyType" : PropertyType.NAME, "value" : "REF tube lens" });
             setProperty(context, { "entities" : ql, "propertyType" : PropertyType.APPEARANCE, "value" : color(0.15, 0.15, 0.15) });
-            // levelling hardware (reference): M3 x 16 SHCS, DIN 9021 M4 washer on the carrier, spring in the 3 mm gap
-            // (compressed to 4.5 mm, sits in the 1.5 mm shelf seat), square nut in the trap under the shelf
+            // levelling hardware (reference). PULL: M3 x 16 SHCS + DIN 125 M3 washer on the carrier, square nut under
+            // the shelf. PUSH: M3 x 10 SHCS in a hex nut in the carrier, tip on the shelf top (head 3 mm proud).
             var hw = [];
-            var hwt = [];
             k = 0;
             for (var c in clamps)
             {
-                hw = append(hw, cylY(context, id + ("wsh" ~ k), c[0], c[1], yB, yB + 0.8, 6));
-                hw = append(hw, cylY(context, id + ("head" ~ k), c[0], c[1], yB + 0.8, yB + 3.8, 2.75));
-                hw = append(hw, cylY(context, id + ("shank" ~ k), c[0], c[1], yB + 0.8 - 16, yB + 0.8, 1.5));
-                hw = append(hw, cylY(context, id + ("spr" ~ k), c[0], c[1], yTop - 1.5, yC0, 3.1));
-                hwt = append(hwt, cylY(context, id + ("spri" ~ k), c[0], c[1], yTop - 2, yC0 + 1, 2.0));
+                hw = append(hw, cylY(context, id + ("wsh" ~ k), c[0], c[1], yB, yB + 0.5, 3.5));
+                hw = append(hw, cylY(context, id + ("head" ~ k), c[0], c[1], yB + 0.5, yB + 3.5, 2.75));
+                hw = append(hw, cylY(context, id + ("shank" ~ k), c[0], c[1], yB + 0.5 - 16, yB + 0.5, 1.5));
                 hw = append(hw, mkBox(context, id + ("nut" ~ k), vector(c[0] - 2.75, yS0 + 0.2, c[1] - 2.75), vector(c[0] + 2.75, yS0 + 2.0, c[1] + 2.75)));
                 k += 1;
             }
-            // spring tubes first (hollow), then everything else as separate bodies
-            for (var i = 0; i < size(clamps); i += 1)
-                opBoolean(context, id + ("sprc" ~ i), { "tools" : hwt[i], "targets" : hw[i * 5 + 3], "operationType" : BooleanOperationType.SUBTRACTION });
-            const qhw = qUnion(hw);
-            setProperty(context, { "entities" : qhw, "propertyType" : PropertyType.NAME, "value" : "REF levelling screw / washer / spring / nut" });
-            setProperty(context, { "entities" : qhw, "propertyType" : PropertyType.APPEARANCE, "value" : color(0.75, 0.75, 0.78) });
-            setProperty(context, { "entities" : qUnion([hw[3], hw[8], hw[13]]), "propertyType" : PropertyType.NAME, "value" : "REF levelling spring" });
-            setProperty(context, { "entities" : qUnion([hw[3], hw[8], hw[13]]), "propertyType" : PropertyType.APPEARANCE, "value" : color(0.85, 0.1, 0.1) });
+            var pw = [];
+            k = 0;
+            for (var q in pushes)
+            {
+                const pxc = cx + (q[0] - ax);
+                const pzc = cz + (q[1] - az);
+                pw = append(pw, cylY(context, id + ("phd" ~ k), pxc, pzc, yTop + 10, yTop + 13, 2.75));
+                pw = append(pw, cylY(context, id + ("psh" ~ k), pxc, pzc, yTop, yTop + 10, 1.5));
+                pw = append(pw, hexY(context, id + ("pnt" ~ k), pxc, pzc, yC0, yC0 + 2.4, 5.5));
+                k += 1;
+            }
+            setProperty(context, { "entities" : qUnion(hw), "propertyType" : PropertyType.NAME, "value" : "REF pull screw / washer / nut" });
+            setProperty(context, { "entities" : qUnion(hw), "propertyType" : PropertyType.APPEARANCE, "value" : color(0.75, 0.75, 0.78) });
+            setProperty(context, { "entities" : qUnion(pw), "propertyType" : PropertyType.NAME, "value" : "REF push screw / nut" });
+            setProperty(context, { "entities" : qUnion(pw), "propertyType" : PropertyType.APPEARANCE, "value" : color(0.85, 0.1, 0.1) });
             reportFeatureInfo(context, id, "HQ board underside y " ~ roundToPrecision(yB, 1) ~ ", lens front y " ~ roundToPrecision(yB + stackH, 1) ~ ", shelf underside y " ~ roundToPrecision(yS0, 1));
         }
     }, { stackH : 72 * millimeter, lensTopGap : 22 * millimeter, lensDia : 30 * millimeter, dx : 0 * millimeter, dz : 0 * millimeter, showRef : true });

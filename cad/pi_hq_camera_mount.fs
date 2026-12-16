@@ -3,8 +3,9 @@ import(path : "onshape/std/common.fs", version : "3149.0");
 
 // Pi HQ camera mount for the "X-Y-Optics Assembly" Part Studio (imported instrument, Y is up).
 // v7: 72 mm camera stack (carrier face = HQ board underside, to lens front), because the C mount is extended
-// with a 3D printed part. Plain bracket, support-free flat carrier. The lens front stays 2 mm under the objectives plate (y 92), so the HQ board underside drops to
-// y 18 and the shelf to y 7.5 .. 14. The Y stage base under the shelf (Y belt, belt idler screw and bearing) is
+// with a 3D printed part. Plain bracket, support-free flat carrier. v8: everything below the flange lowered 10 mm
+// (Yose) for more clearance to the turret: lens front 12 mm under the objectives plate (y 92), HQ board underside
+// y 8, shelf y -2.5 .. 4, carrier y 4 .. 8. The bolt holes on the Z plate are unchanged. The Y stage base under the shelf (Y belt, belt idler screw and bearing) is
 // ignored for now, at Yose's request: the base will be reworked around this.
 // The camera and lens stand straight up under the objective turret, centred where the objectives sit when switched
 // in (x 85.0, z -5.0: PLN2X / RMS10X centre, 31 mm slider stroke between them).
@@ -79,7 +80,7 @@ export const piHqCameraMount = defineFeature(function(context is Context, id is 
         annotation { "Name" : "Stack height (HQ board underside to lens front)" }
         isLength(definition.stackH, { (millimeter) : [55, 72, 80] } as LengthBoundSpec);
         annotation { "Name" : "Lens front to objectives plate gap" }
-        isLength(definition.gap, { (millimeter) : [0.5, 2, 10] } as LengthBoundSpec);
+        isLength(definition.lensGap, { (millimeter) : [0.5, 12, 25] } as LengthBoundSpec);
         annotation { "Name" : "Lens body diameter" }
         isLength(definition.lensDia, { (millimeter) : [10, 30, 34] } as LengthBoundSpec);
         annotation { "Name" : "Carrier shift x (alignment, -1 .. +0.5)" }
@@ -100,7 +101,7 @@ export const piHqCameraMount = defineFeature(function(context is Context, id is 
         const yPlate = 92;   // objectives plate underside
         const stackH = definition.stackH / millimeter;
         const so = 4;        // board standoff
-        const yB = yPlate - definition.gap / millimeter - stackH;   // HQ board underside (18 for 72 / 2)
+        const yB = yPlate - definition.lensGap / millimeter - stackH;   // HQ board underside (8 for 72 / 12)
         const yTop = yB - so;          // shelf top
         const yS0 = yTop - 6.5;        // shelf underside
         const half = 15;     // HQ hole pattern 30 x 30
@@ -108,7 +109,7 @@ export const piHqCameraMount = defineFeature(function(context is Context, id is 
         const fy0 = 36;
         const fy1 = 73.5;    // stays below the FFC clamp at y 75
         const fz1 = -47.6;   // stays clear of the objectives belt idler holder (z >= -47)
-        const yBlk = yTop + 12;   // top of the spine and back block (y 26)
+        const yBlk = yTop + 12;   // top of the spine and back block (y 16)
         // shelf opening: clearance under the carrier window (the carrier's slots are the stops)
         const opX0 = 21;
         const opX1 = 20.5;
@@ -209,4 +210,4 @@ export const piHqCameraMount = defineFeature(function(context is Context, id is 
             setProperty(context, { "entities" : ql, "propertyType" : PropertyType.APPEARANCE, "value" : color(0.15, 0.15, 0.15) });
             reportFeatureInfo(context, id, "HQ board underside y " ~ roundToPrecision(yB, 1) ~ ", lens front y " ~ roundToPrecision(yB + stackH, 1) ~ ", shelf underside y " ~ roundToPrecision(yS0, 1));
         }
-    }, { stackH : 72 * millimeter, gap : 2 * millimeter, lensDia : 30 * millimeter, dx : 0 * millimeter, dz : 0 * millimeter, showRef : true });
+    }, { stackH : 72 * millimeter, lensGap : 12 * millimeter, lensDia : 30 * millimeter, dx : 0 * millimeter, dz : 0 * millimeter, showRef : true });

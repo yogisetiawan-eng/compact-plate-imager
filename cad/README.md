@@ -239,7 +239,16 @@ fold mirror: the Raspberry Pi HQ camera (CS mount + C-CS adapter) and a C-mount 
 the objective turret, centred where the objectives sit when switched in: **x 85.0, z -5.0** (PLN2X centre in the
 model; the RMS10X sits 31 mm further -z, so one 31 mm slider stroke puts it at the same spot).
 
-### v7: support-free camera carrier (current)
+### v8: lowered 10 mm (current)
+
+Everything below the flange (shelf, carrier, camera, lens) is 10 mm lower for more turret clearance; the bolt holes
+on the Z plate are unchanged. Lens front now **12 mm** under the objectives plate (was 2), HQ board underside y 8,
+carrier y 4 .. 8, shelf y -2.5 .. 4. Feature parameter "Lens front to objectives plate gap" (default 12).
+FE (`calc/run_fea_v8.py`, 1.25 mm mesh): 90.9 Hz (z), 118.8 Hz (x), lens-top sag 5, -16, 24 um.
+The Y timing belt (y 9.2 .. 15.2, z -8.6 .. 6.5) now runs through the HQ board / ring level and the back block,
+so the base rework has to reroute it. The Y-stage base plate is hidden in the model now.
+
+### v7: support-free camera carrier
 
 The carrier is now one flat 4 mm plate (y 14 .. 18) lying on the shelf top. **Print it face-down on its flat
 underside (the face that sits on the shelf): no supports, no overhangs, no bridges.** Everything grows straight up:

@@ -1,0 +1,1 @@
+{"label": "v8 lowered 10 block 12 72mm stack E=1810MPa cam 130 g", "elements": 54159, "plastic_mass_g": 114.70000000000002, "fixed_nodes": 184, "sag_um_lens_top": [5.2, -16.48, 23.76], "sag_um_board": [-4.08, -18.25, -0.64], "sag_um_shelf_tip": [-4.83, -18.7, -2.28], "modes_Hz": [90.9, 118.8, 184.9, 220.4], "mode_dir_at_lens_top": ["z", "x", "z", "x"], "time_s": 489.3}

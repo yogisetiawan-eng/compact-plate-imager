@@ -239,7 +239,18 @@ fold mirror: the Raspberry Pi HQ camera (CS mount + C-CS adapter) and a C-mount 
 the objective turret, centred where the objectives sit when switched in: **x 85.0, z -5.0** (PLN2X centre in the
 model; the RMS10X sits 31 mm further -z, so one 31 mm slider stroke puts it at the same spot).
 
-### v8: lowered 10 mm (current)
+### v9: lowered 10 mm more, 3-point pitch / roll (current)
+
+- Lens top now y 70 (22 mm under the objectives plate): below the objectives belt-clamp SHCS (y 73.7) and the laser
+  break-out board parts (y 71.4), so a fatter real lens no longer hits them. HQ board underside y -2, carrier y -6..-2,
+  shelf y -15.5..-9. Feature parameter renamed `lensTopGap` (default 22).
+- Carrier floats 3 mm above the shelf on 3 spring-loaded M3 x 16 screws (two at z -31, x 74 / 96; one at z +22, x 91)
+  into nut traps under the shelf, 6.6 mm spring seats in the shelf top. Pitch about +-1.6 deg, roll about +-3.9 deg;
+  the slots still give x -1..+0.5, z -3..+1. Carrier underside stays flat (support-free).
+- Hardware: 3x M3 x 16, 3x DIN 9021 M4 washers, 3x M3 nuts, 3x compression springs OD <= 6.4, ID >= 3.3,
+  free length about 6, stiff (>= 3 N/mm) so the carrier stays seated.
+
+### v8: lowered 10 mm
 
 Everything below the flange (shelf, carrier, camera, lens) is 10 mm lower for more turret clearance; the bolt holes
 on the Z plate are unchanged. Lens front now **12 mm** under the objectives plate (was 2), HQ board underside y 8,

@@ -218,6 +218,29 @@ export const piHqCameraMount = defineFeature(function(context is Context, id is 
             const ql = cylY(context, id + "lens", cx, cz, yB + 24, yB + stackH, definition.lensDia / millimeter / 2);
             setProperty(context, { "entities" : ql, "propertyType" : PropertyType.NAME, "value" : "REF tube lens" });
             setProperty(context, { "entities" : ql, "propertyType" : PropertyType.APPEARANCE, "value" : color(0.15, 0.15, 0.15) });
+            // levelling hardware (reference): M3 x 16 SHCS, DIN 9021 M4 washer on the carrier, spring in the 3 mm gap
+            // (compressed to 4.5 mm, sits in the 1.5 mm shelf seat), square nut in the trap under the shelf
+            var hw = [];
+            var hwt = [];
+            k = 0;
+            for (var c in clamps)
+            {
+                hw = append(hw, cylY(context, id + ("wsh" ~ k), c[0], c[1], yB, yB + 0.8, 6));
+                hw = append(hw, cylY(context, id + ("head" ~ k), c[0], c[1], yB + 0.8, yB + 3.8, 2.75));
+                hw = append(hw, cylY(context, id + ("shank" ~ k), c[0], c[1], yB + 0.8 - 16, yB + 0.8, 1.5));
+                hw = append(hw, cylY(context, id + ("spr" ~ k), c[0], c[1], yTop - 1.5, yC0, 3.1));
+                hwt = append(hwt, cylY(context, id + ("spri" ~ k), c[0], c[1], yTop - 2, yC0 + 1, 2.0));
+                hw = append(hw, mkBox(context, id + ("nut" ~ k), vector(c[0] - 2.75, yS0 + 0.2, c[1] - 2.75), vector(c[0] + 2.75, yS0 + 2.0, c[1] + 2.75)));
+                k += 1;
+            }
+            // spring tubes first (hollow), then everything else as separate bodies
+            for (var i = 0; i < size(clamps); i += 1)
+                opBoolean(context, id + ("sprc" ~ i), { "tools" : hwt[i], "targets" : hw[i * 5 + 3], "operationType" : BooleanOperationType.SUBTRACTION });
+            const qhw = qUnion(hw);
+            setProperty(context, { "entities" : qhw, "propertyType" : PropertyType.NAME, "value" : "REF levelling screw / washer / spring / nut" });
+            setProperty(context, { "entities" : qhw, "propertyType" : PropertyType.APPEARANCE, "value" : color(0.75, 0.75, 0.78) });
+            setProperty(context, { "entities" : qUnion([hw[3], hw[8], hw[13]]), "propertyType" : PropertyType.NAME, "value" : "REF levelling spring" });
+            setProperty(context, { "entities" : qUnion([hw[3], hw[8], hw[13]]), "propertyType" : PropertyType.APPEARANCE, "value" : color(0.85, 0.1, 0.1) });
             reportFeatureInfo(context, id, "HQ board underside y " ~ roundToPrecision(yB, 1) ~ ", lens front y " ~ roundToPrecision(yB + stackH, 1) ~ ", shelf underside y " ~ roundToPrecision(yS0, 1));
         }
     }, { stackH : 72 * millimeter, lensTopGap : 22 * millimeter, lensDia : 30 * millimeter, dx : 0 * millimeter, dz : 0 * millimeter, showRef : true });
